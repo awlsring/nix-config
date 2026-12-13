@@ -1,6 +1,8 @@
 { ... }:
 {
   wayland.windowManager.hyprland.settings = {
+    "$mainMod" = "SUPER";
+
     input = {
       kb_layout = "us,fr";
       kb_options = "grp:alt_caps_toggle";
@@ -16,7 +18,6 @@
     };
 
     general = {
-      "$mainMod" = "SUPER";
       layout = "dwindle";
       gaps_in = 6;
       gaps_out = 12;
@@ -24,7 +25,6 @@
       "col.active_border" = "rgb(98971A) rgb(CC241D) 45deg";
       "col.inactive_border" = "0x00000000";
       # border_part_of_window = false;
-      no_border_on_floating = false;
     };
 
     misc = {
@@ -34,7 +34,6 @@
       animate_manual_resizes = false;
       enable_swallow = true;
       focus_on_activate = true;
-      new_window_takes_over_fullscreen = 2;
       middle_click_paste = false;
     };
 
@@ -43,7 +42,6 @@
       special_scale_factor = 1.0;
       split_width_multiplier = 1.0;
       use_active_for_splits = true;
-      pseudotile = "yes";
       preserve_split = "yes";
     };
 
@@ -73,7 +71,6 @@
       shadow = {
         enabled = true;
 
-        ignore_window = true;
         offset = "0 2";
         range = 20;
         render_power = 3;
