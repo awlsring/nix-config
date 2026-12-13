@@ -1,5 +1,6 @@
 {
   inputs,
+  lib,
   linuxModules,
   pkgs,
   wallpaper,
@@ -16,6 +17,7 @@
       pkgs.slack
     ];
   frameworkDesktop.enable = true;
+  wayland.windowManager.hyprland.settings.input.touchpad.natural_scroll = lib.mkForce false;
 
   # linux modules
   apps.enable = true;
