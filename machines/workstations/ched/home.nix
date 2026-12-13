@@ -16,7 +16,7 @@
       --app=https://app.fastmail.com/
   '';
 in {
-  imports = [linuxModules.home];
+  imports = [linuxModules.home ./waybar.nix];
 
   dev.email = "contact@matthewrawlings.com";
   dev.pkgs = [pkgs.codex-bin];
@@ -53,14 +53,6 @@ in {
     font-name = "Inter 11";
     monospace-font-name = "JetBrains Mono 11";
   };
-  programs.waybar.settings.mainBar.height = lib.mkForce 27;
-  programs.waybar.style = lib.mkAfter ''
-    * {
-      font-family: "Inter", "Symbols Nerd Font Mono";
-      font-weight: 600;
-    }
-    #custom-launcher { font-weight: 600; }
-  '';
   services.swaync.style = ''
     @import url("file://${pkgs.swaynotificationcenter}/etc/xdg/swaync/style.css");
     * { font-family: "Inter", "Symbols Nerd Font Mono"; }

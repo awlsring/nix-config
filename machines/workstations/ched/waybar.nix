@@ -1,0 +1,142 @@
+{lib, osConfig, ...}: let
+  drawer = leftToRight: modules: {
+    inherit modules;
+    orientation = "horizontal";
+    drawer = {
+      click-to-reveal = false;
+      transition-duration = 180;
+      transition-left-to-right = leftToRight;
+    };
+  };
+in {
+  programs.waybar.settings.mainBar = {
+    height = lib.mkForce 32;
+    fixed-center = true;
+    modules-left = lib.mkForce [
+      "custom/launcher"
+      "hyprland/workspaces"
+      "hyprland/window"
+      "group/stats"
+    ];
+    modules-right = lib.mkForce (
+      ["group/background"]
+      ++ lib.optional osConfig.services.tailscale.enable "custom/tailscale"
+      ++ ["custom/notifications" "pulseaudio" "network" "battery"]
+    );
+
+    "hyprland/window" = {
+      format = "{class}";
+      max-length = 22;
+      tooltip = false;
+      separate-outputs = true;
+      rewrite = {
+        "^firefox$" = "Firefox";
+        "^com[.]mitchellh[.]ghostty$" = "Ghostty";
+        "^brave-app[.]fastmail[.]com__-Default$" = "Fastmail";
+        "^brave-browser$" = "Brave";
+        "^com[.]anthropic[.]Claude$" = "Claude";
+        "^Chatgpt$" = "ChatGPT";
+        "^hermes$" = "Hermes";
+        "^discord$" = "Discord";
+        "^1password$" = "1Password";
+        "^kitty$" = "Kitty";
+        "^org[.]gnome[.]Nautilus$" = "Files";
+        "^io[.]missioncenter[.]MissionCenter$" = "Mission Center";
+        "^code$" = "VS Code";
+        "^slack$" = "Slack";
+        "^spotify$" = "Spotify";
+        "^obsidian$" = "Obsidian";
+      };
+    };
+    "group/stats" = drawer true ["custom/stats" "cpu" "memory" "disk"];
+    "custom/stats" = {
+      format = "";
+      tooltip = false;
+    };
+    "group/background" = drawer false ["custom/tray-toggle" "tray"];
+    "custom/tray-toggle" = {
+      format = "";
+      tooltip = false;
+    };
+    tray.icon-size = lib.mkForce 17;
+    clock = {
+      format = lib.mkForce "<span foreground='#b0b6ce'>{0:%a, %b %e}</span>  <span foreground='#55566e'>│</span>  {0:%H:%M}";
+      tooltip = lib.mkForce true;
+    };
+    "custom/notifications".format = lib.mkForce "󰂚";
+    pulseaudio = {
+      format = lib.mkForce "{icon}";
+      format-muted = lib.mkForce "󰖁";
+      format-icons.default = lib.mkForce ["" "" ""];
+      tooltip-format = "{desc} · {volume}%";
+      tooltip-format-muted = "Muted · {volume}%";
+    };
+    network = {
+      format-wifi = lib.mkForce "";
+      format-ethernet = lib.mkForce "󰀂";
+      format-linked = lib.mkForce "󰖪";
+      format-disconnected = lib.mkForce "󰖪";
+      tooltip-format-wifi = "{essid} · {signalStrength}%";
+      tooltip-format-disconnected = "Disconnected";
+    };
+    battery = {
+      format-full = lib.mkForce "  {capacity}%";
+      format = lib.mkForce "{icon}  {capacity}%";
+    };
+  };
+
+  programs.waybar.style = lib.mkAfter ''
+    * {
+      font-family: "Inter", "Symbols Nerd Font Mono";
+      font-weight: 600;
+      opacity: 1;
+    }
+    window#waybar { background: #10101b; color: #e3e6fa; }
+    #custom-launcher {
+      padding: 0 14px;
+      border-right: 1px solid #404054;
+      margin: 4px 0;
+      font-weight: 600;
+    }
+    #workspaces { padding-left: 12px; }
+    #workspaces button.active {
+      margin: 5px 0;
+      padding: 0 7px;
+      min-width: 13px;
+      border-radius: 6px;
+      background: #353653;
+      color: #d1d5ff;
+    }
+    #window { margin: 0 4px 0 11px; font-size: 14px; }
+    #custom-stats, #custom-tray-toggle, #custom-notifications, #network, #pulseaudio {
+      font-size: 16px;
+      color: #cdd6f4;
+      margin: 0;
+      padding: 0 9px;
+    }
+    #cpu, #memory, #disk {
+      font-size: 13px;
+      color: #c0c6de;
+      padding: 0 9px;
+      margin: 0;
+    }
+    #clock { font-size: 14px; color: #e3e6fa; padding: 0; }
+    #tray { margin: 0; padding: 0 5px; }
+    #custom-tailscale {
+      background-size: 15px 15px;
+      font-size: 14px;
+      padding: 0 14px 0 22px;
+      margin: 6px 5px 6px 7px;
+      border-right: 1px solid #404054;
+    }
+    #battery {
+      font-size: 14px;
+      margin: 6px 0 6px 5px;
+      padding: 0 15px 0 14px;
+      border-left: 1px solid #404054;
+    }
+    #battery.warning:not(.charging), #network.disconnected { color: #f38ba8; }
+    #custom-stats:hover, #custom-tray-toggle:hover, #custom-notifications:hover,
+    #network:hover, #pulseaudio:hover { color: #89b4fa; }
+  '';
+}
