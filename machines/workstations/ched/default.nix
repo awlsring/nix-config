@@ -16,6 +16,7 @@ in {
     linuxModules.system
     home-manager.nixosModules.home-manager
     ./hardware-configuration.nix
+    ./nas.nix
     # ./bluetooth.nix
     # ./bootloader.nix
     # ./display-manager.nix
