@@ -47,12 +47,31 @@ in {
   options.aerospace.enable = lib.mkEnableOption "AeroSpace shortcuts and workspaces in Hyprland";
   config = lib.mkIf config.aerospace.enable {
     wayland.windowManager.hyprland = {
+      # Give floating windows a drag target without intercepting clicks inside apps.
+      plugins = [pkgs.hyprlandPlugins.hyprbars];
       settings = {
+        plugin.hyprbars = {
+          bar_height = 26;
+          bar_color = "rgb(363a4f)";
+          "col.text" = "rgb(cad3f5)";
+          bar_text_size = 11;
+        };
         workspace = map (n: "${target n}, persistent:true") names;
         windowrule =
           lib.mapAttrsToList (name: apps: "match:class (?i)^(${apps})$, workspace name:${name} silent") views
           ++ [
-            "match:class (?i)^(1password|com.1password.1password|org.gnome.Nautilus|nemo|thunar|dolphin|org.kde.dolphin|org.gnome.Settings|systemsettings|kcalc)$, float on"
+            "match:float 0, hyprbars:no_bar on"
+            "match:title ^(Picture-in-Picture|Firefox — Sharing Indicator)$, hyprbars:no_bar on"
+            "match:class (?i)^(rofi|vicinae|xwaylandvideobridge|notification)$, hyprbars:no_bar on"
+
+            # Keep the vault smaller than the desktop even after it saves a maximized size.
+            "match:class (?i)^(1password|com[.]1password[.]1password)$, float on, size (monitor_w*0.75) (monitor_h*0.75), center on"
+            # Finder, Calculator, System Settings and Activity Monitor equivalents.
+            "match:class (?i)^(org[.]gnome[.]Nautilus|nautilus|nemo|thunar|dolphin|org[.]kde[.]dolphin)$, float on, center on"
+            "match:class (?i)^(gnome-calculator|kcalc|org[.]kde[.]kcalc|org[.]gnome[.]Settings|gnome-control-center|systemsettings|org[.]kde[.]systemsettings)$, float on, center on"
+            "match:class (?i)^(io[.]missioncenter[.]MissionCenter|missioncenter|org[.]gnome[.]SystemMonitor|gnome-system-monitor)$, float on, center on"
+            # Utilities launched from the desktop control panel.
+            "match:class (?i)^(nm-connection-editor|nwg-displays|overskride|io[.]github[.]kaii_lb[.]Overskride|localsend_app|org[.]localsend[.]localsend_app)$, float on, center on"
           ];
         bind =
           [

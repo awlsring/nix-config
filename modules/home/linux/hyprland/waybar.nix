@@ -3,8 +3,25 @@
   pkgs,
   lib,
   inputs,
+  osConfig,
   ...
 }: let
+  tailscaleEnabled = osConfig.services.tailscale.enable;
+  tailnet = pkgs.writeShellApplication {
+    name = "waybar-tailnet";
+    runtimeInputs = [osConfig.services.tailscale.package pkgs.jq pkgs.fuzzel pkgs.libnotify];
+    text = builtins.readFile ./tailnet.sh;
+  };
+  tailscaleIcon = pkgs.writeText "tailscale.svg" ''
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" fill="#89b4fa">
+      <g opacity=".42">
+        <circle cx="3" cy="3" r="2.4"/><circle cx="9" cy="3" r="2.4"/><circle cx="15" cy="3" r="2.4"/>
+        <circle cx="3" cy="15" r="2.4"/><circle cx="15" cy="15" r="2.4"/>
+      </g>
+      <circle cx="3" cy="9" r="2.4"/><circle cx="9" cy="9" r="2.4"/><circle cx="15" cy="9" r="2.4"/>
+      <circle cx="9" cy="15" r="2.4"/>
+    </svg>
+  '';
   custom = {
     font = "JetBrainsMono Nerd Font";
     font_size = "15px";
@@ -90,6 +107,19 @@ in {
           padding-left: 9px;
           padding-right: 9px;
       }
+      #custom-tailscale {
+          background-image: url("file://${tailscaleIcon}");
+          background-size: 17px 17px;
+          background-repeat: no-repeat;
+          background-position: left center;
+          margin-left: 7px;
+          padding: 0 8px 0 23px;
+          font-size: 13px;
+          color: #89b4fa;
+      }
+      #custom-tailscale.offline { color: #a6adc8; }
+      #custom-tailscale:hover { color: #cdd6f4; }
+
       #network {
           padding-left: 9px;
           padding-right: 15px;
@@ -131,8 +161,17 @@ in {
         "pulseaudio"
         "battery"
         "custom/notifications"
+      ] ++ lib.optional tailscaleEnabled "custom/tailscale" ++ [
         "network"
       ];
+      "custom/tailscale" = lib.mkIf tailscaleEnabled {
+        exec = "${lib.getExe tailnet} status";
+        return-type = "json";
+        interval = 5;
+        escape = true;
+        on-click = "${lib.getExe tailnet} menu";
+        exec-on-event = true;
+      };
       clock = {
         calendar = {
           format = {today = "<span color='#b4befe'><b><u>{}</u></b></span>";};

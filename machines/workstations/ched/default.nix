@@ -36,6 +36,10 @@ in {
     # ./zen-kernel.nix
   ];
 
+  security.tpm2.enable = true;
+  # Sign in and manage tailnet preferences locally with the Tailscale CLI.
+  services.tailscale.enable = true;
+
   machine = {
     username = username;
     hostname = "ched";

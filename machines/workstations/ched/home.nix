@@ -17,6 +17,7 @@
       pkgs.slack
     ];
   frameworkDesktop.enable = true;
+  dconf.settings."org/gnome/desktop/interface".color-scheme = "prefer-dark";
   wayland.windowManager.hyprland.settings.input.touchpad.natural_scroll = lib.mkForce false;
 
   # linux modules
