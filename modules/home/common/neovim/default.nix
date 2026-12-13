@@ -12,12 +12,14 @@
     programs.neovim = let
     in {
       enable = true;
+      withRuby = true;
+      withPython3 = true;
 
       viAlias = true;
       vimAlias = true;
       vimdiffAlias = true;
 
-      extraLuaConfig = ''
+      initLua = ''
         ${builtins.readFile ./config/init.lua}
       '';
 
@@ -158,7 +160,7 @@
           plugin = vimux;
         }
         {
-          plugin = nvim-test;
+          plugin = vim-test;
           type = "lua";
           config = ''
             ${builtins.readFile ./config/plugin/nvim-test.lua}
@@ -173,7 +175,7 @@
         rust-analyzer
         dockerfile-language-server
         pyright
-        nodePackages.typescript-language-server
+        typescript-language-server
         lua-language-server
 
         # Formatters

@@ -1,11 +1,13 @@
 {
   linuxModules,
+  pkgs,
   wallpaper,
   ...
 }: {
   imports = [linuxModules.home];
 
   dev.email = "contact@matthewrawlings.com";
+  dev.pkgs = [pkgs.codex-bin];
 
   # linux modules
   apps.enable = true;

@@ -1,7 +1,7 @@
 { pkgs, ... }:
 {
   home.packages = with pkgs; [
-    swww
+    awww
     grimblast
     hyprpicker
     grim
@@ -21,6 +21,7 @@
   ];
   wayland.windowManager.hyprland = {
     enable = true;
+    configType = "hyprlang";
     package = null;
     portalPackage = null;
 

@@ -39,6 +39,7 @@
       yazi = {
         enable = true;
         package = pkgs.yazi;
+        shellWrapperName = "yy";
         enableZshIntegration = true;
       };
       eza = {
