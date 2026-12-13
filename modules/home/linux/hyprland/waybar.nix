@@ -67,6 +67,16 @@ in {
           padding-left:  6px;
           padding-right: 6px;
       }
+      ${lib.optionalString config.aerospace.enable ''
+        /* Waybar keeps persistent workspaces visible even with active-only. */
+        #workspaces button:not(.active),
+        #workspaces button:not(.active) label {
+            font-size: 0;
+            min-width: 0;
+            padding: 0;
+            opacity: 0;
+        }
+      ''}
       #workspaces button.empty {
           color: #6c7086;
       }
@@ -182,6 +192,7 @@ in {
         format-alt = " {:%d/%m}";
       };
       "hyprland/workspaces" = if config.aerospace.enable then {
+        active-only = true;
         format = "{name}";
         on-click = "activate";
         disable-scroll = true;

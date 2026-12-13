@@ -5,7 +5,17 @@
   pkgs,
   wallpaper,
   ...
-}: {
+}: let
+  fastmailIcon = pkgs.fetchurl {
+    url = "https://app.fastmail.com/static/favicons/FM-App-Icon-512.png";
+    hash = "sha256-RfU3lzJdgjWFhcsWTiVPpNs96Zb/eKGx32UQ0bNH0U8=";
+  };
+  fastmail = pkgs.writeShellScriptBin "fastmail" ''
+    exec ${lib.getExe pkgs.brave} --class=Fastmail --no-first-run --no-default-browser-check \
+      --user-data-dir="''${XDG_DATA_HOME:-$HOME/.local/share}/fastmail-brave" \
+      --app=https://app.fastmail.com/
+  '';
+in {
   imports = [linuxModules.home];
 
   dev.email = "contact@matthewrawlings.com";
@@ -15,10 +25,70 @@
     ++ [
       inputs.hermes.packages.x86_64-linux.minimal.hermesDesktop
       pkgs.slack
+      fastmail
     ];
+  xdg.desktopEntries.fastmail = {
+    name = "Fastmail";
+    genericName = "Email";
+    exec = "${fastmail}/bin/fastmail";
+    icon = toString fastmailIcon;
+    categories = ["Network" "Email"];
+    settings.StartupWMClass = "brave-app.fastmail.com__-Default";
+  };
+  wayland.windowManager.hyprland.settings.windowrule = [
+    "match:class ^brave-app[.]fastmail[.]com__-Default$, workspace name:E silent"
+  ];
+
   frameworkDesktop.enable = true;
-  dconf.settings."org/gnome/desktop/interface".color-scheme = "prefer-dark";
-  wayland.windowManager.hyprland.settings.input.touchpad.natural_scroll = lib.mkForce false;
+  gtk = {
+    enable = true;
+    font = {
+      package = pkgs.inter;
+      name = "Inter";
+      size = 11;
+    };
+  };
+  dconf.settings."org/gnome/desktop/interface" = {
+    color-scheme = "prefer-dark";
+    font-name = "Inter 11";
+    monospace-font-name = "JetBrains Mono 11";
+  };
+  programs.waybar.settings.mainBar.height = lib.mkForce 27;
+  programs.waybar.style = lib.mkAfter ''
+    * {
+      font-family: "Inter", "Symbols Nerd Font Mono";
+      font-weight: 600;
+    }
+    #custom-launcher { font-weight: 600; }
+  '';
+  services.swaync.style = ''
+    @import url("file://${pkgs.swaynotificationcenter}/etc/xdg/swaync/style.css");
+    * { font-family: "Inter", "Symbols Nerd Font Mono"; }
+  '';
+  wayland.windowManager.hyprland.settings.plugin.hyprbars.bar_text_font = "Inter Medium";
+  wayland.windowManager.hyprland.settings.input.touchpad = {
+    natural_scroll = lib.mkForce false;
+    scroll_factor = 0.8;
+    tap-to-click = false;
+    tap-and-drag = false;
+  };
+
+  # ACAD reports charger changes once. Ignore duplicate port events and
+  # routine battery transitions near full charge, but keep power warnings.
+  services.swaync.settings.notification-visibility = {
+    battery-state = {
+      state = "ignored";
+      app-name = "^poweralertd$";
+      summary = "^Power status: (FRANGWA|BAT1)";
+      body = "^Battery (charging|discharging|fully charged|pending charge|pending discharge)";
+    };
+    usb-c-power = {
+      state = "ignored";
+      app-name = "^poweralertd$";
+      summary = "^Power status: ucsi-source-psy-USBC";
+      body = "^Power supply (online|offline)$";
+    };
+  };
 
   # linux modules
   apps.enable = true;
@@ -30,6 +100,10 @@
   shell.zsh.enable = true;
   terminal.ghostty.enable = true;
   terminal.kitty.enable = true;
+  programs.kitty.font.name = "Geist Mono";
+  xdg.configFile."ghostty/config.ghostty".text = ''
+    font-family = Geist Mono
+  '';
   neovim.enable = true;
   tmux.enable = true;
 }

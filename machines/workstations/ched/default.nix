@@ -36,6 +36,15 @@ in {
     # ./zen-kernel.nix
   ];
 
+  fonts = {
+    packages = with pkgs; [inter geist-font jetbrains-mono nerd-fonts.symbols-only];
+    fontconfig.defaultFonts = {
+      sansSerif = lib.mkForce ["Inter" "Symbols Nerd Font Mono"];
+      serif = lib.mkForce ["DejaVu Serif"];
+      monospace = lib.mkForce ["JetBrains Mono" "Symbols Nerd Font Mono"];
+    };
+  };
+
   security.tpm2.enable = true;
   # Sign in and manage tailnet preferences locally with the Tailscale CLI.
   services.tailscale.enable = true;
