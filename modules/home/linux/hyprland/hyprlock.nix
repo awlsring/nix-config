@@ -1,9 +1,15 @@
-{ ... }:
+{ config, lib, ... }:
 {
   programs.hyprlock = {
     enable = true;
 
     settings = {
+      auth = lib.mkIf config.frameworkDesktop.enable {
+        "pam:enabled" = true;
+        "fingerprint:enabled" = true;
+        "fingerprint:ready_message" = "Touch the fingerprint reader to unlock";
+      };
+
       general = {
         hide_cursor = true;
         ignore_empty_input = true;
@@ -78,7 +84,15 @@
           halign = "center";
           valign = "bottom";
         }
-      ];
+      ] ++ lib.optional config.frameworkDesktop.enable {
+        text = "$FPRINTPROMPT";
+        font_size = 15;
+        font_family = "Maple Mono";
+        color = "rgba(235, 219, 178, 1)";
+        position = "0, 190";
+        halign = "center";
+        valign = "bottom";
+      };
 
       input-field = [
         {
@@ -100,7 +114,7 @@
 
           hide_input = false;
           fade_on_empty = false;
-          placeholder_text = ''<i><span foreground="##fbf1c7">Enter Password</span></i>'';
+          placeholder_text = ''<i><span foreground="#fbf1c7">Enter Password</span></i>'';
 
           position = "0, 50";
           halign = "center";

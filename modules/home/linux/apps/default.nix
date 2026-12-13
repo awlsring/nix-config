@@ -1,5 +1,6 @@
 {
   inputs,
+  osConfig,
   outputs,
   lib,
   config,
@@ -11,15 +12,16 @@
   };
 
   config = lib.mkIf config.apps.enable {
-    home.packages = with pkgs; [
-      discord
-      obsidian
-      spotify
-      _1password-gui
-      firefox
-      brave
-      vscode
-      # vscodium
-    ];
+    home.packages = with pkgs;
+      [
+        discord
+        obsidian
+        spotify
+        firefox
+        brave
+        vscode
+        # vscodium
+      ]
+      ++ lib.optional (!osConfig.programs._1password-gui.enable) pkgs._1password-gui;
   };
 }

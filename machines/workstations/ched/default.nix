@@ -42,7 +42,32 @@ in {
     class = "laptop";
   };
 
+  # Fn is handled by the embedded controller before events reach Hyprland.
+  systemd.services.ched-keyboard = let
+    keyboard = "${pkgs.python3}/bin/python3 ${./keyboard.py}";
+  in {
+    description = "Swap built-in Fn and left Alt on Ched";
+    wantedBy = ["multi-user.target"];
+    after = ["systemd-modules-load.service"];
+    unitConfig.ConditionPathExists = "/sys/class/dmi/id/board_name";
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecCondition = "${pkgs.gnugrep}/bin/grep -qx FRANMGCP07 /sys/class/dmi/id/board_name";
+      ExecStart = "${keyboard} apply";
+      ExecStop = "${keyboard} restore";
+      Restart = "on-failure";
+      RestartSec = "2s";
+    };
+  };
+
   environments.hyprland.enable = true;
+  # Hyprlock talks to fprintd directly while PAM handles passwords.
+  security.pam.services.hyprlock.fprintAuth = false;
+  programs._1password-gui = {
+    enable = true;
+    polkitPolicyOwners = [username];
+  };
 
   stylixed = {
     enable = false;

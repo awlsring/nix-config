@@ -19,6 +19,7 @@ in {
   # config = lib.mkIf config.hyprland.enable {
     # Waybar Configuration
     programs.waybar.enable = true;
+    programs.waybar.systemd.enable = true;
     programs.waybar.package = pkgs.waybar.overrideAttrs (oa: {
       mesonFlags = (oa.mesonFlags or []) ++ ["-Dexperimental=true"];
     });
@@ -36,11 +37,11 @@ in {
       }
 
       window#waybar {
-          background: none;
+          background: rgba(17, 17, 27, 0.92);
       }
 
       #workspaces {
-          font-size: 18px;
+          font-size: 14px;
           padding-left: 15px;
 
       }
@@ -129,6 +130,7 @@ in {
         "disk"
         "pulseaudio"
         "battery"
+        "custom/notifications"
         "network"
       ];
       clock = {
@@ -140,7 +142,12 @@ in {
         tooltip-format = "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>";
         format-alt = " {:%d/%m}";
       };
-      "hyprland/workspaces" = {
+      "hyprland/workspaces" = if config.aerospace.enable then {
+        format = "{name}";
+        on-click = "activate";
+        disable-scroll = true;
+        sort-by = "name";
+      } else {
         active-only = false;
         disable-scroll = true;
         format = "{icon}";
@@ -180,6 +187,8 @@ in {
         interval = 60;
       };
       network = {
+        on-click = "nm-connection-editor";
+        on-click-right = "overskride";
         format-wifi = "  {signalStrength}%";
         format-ethernet = "󰀂 ";
         tooltip-format = "Connected to {essid} {ifname} via {gwaddr}";
@@ -199,6 +208,12 @@ in {
         scroll-step = 5;
         on-click = "pavucontrol";
       };
+      "custom/notifications" = {
+        format = "  󰂚  ";
+        on-click = "swaync-client -t -sw";
+        on-click-right = "swaync-client -d -sw";
+        tooltip-format = "Notifications · Right click for Do Not Disturb";
+      };
       battery = {
         format = "{icon} {capacity}%";
         format-icons = [" " " " " " " " " "];
@@ -215,8 +230,8 @@ in {
       };
       "custom/launcher" = {
         format = "";
-        on-click = "pkill wofi || wofi --show drun";
-        on-click-right = "pkill wofi || wallpaper-picker";
+        on-click = "vicinae toggle";
+        on-click-right = "wlogout";
         tooltip = "false";
       };
     };

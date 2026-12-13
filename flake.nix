@@ -31,6 +31,8 @@
     # vscode-server
     vscode-server.url = "github:nix-community/nixos-vscode-server";
 
+    hermes.url = "github:NousResearch/hermes-agent/v1.0.3";
+
     # Home manager
     home-manager.url = "github:nix-community/home-manager";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";

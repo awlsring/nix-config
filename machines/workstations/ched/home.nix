@@ -1,4 +1,5 @@
 {
+  inputs,
   linuxModules,
   pkgs,
   wallpaper,
@@ -8,11 +9,18 @@
 
   dev.email = "contact@matthewrawlings.com";
   dev.pkgs = [pkgs.codex-bin];
+  home.packages =
+    (import ../../../pkgs/ai-desktop.nix {inherit pkgs;})
+    ++ [
+      inputs.hermes.packages.x86_64-linux.minimal.hermesDesktop
+      pkgs.slack
+    ];
+  frameworkDesktop.enable = true;
 
   # linux modules
   apps.enable = true;
   gaming.enable = true;
-  # hyprland.enable = true;
+  aerospace.enable = true;
 
   # unix modules
   tools.enable = true;

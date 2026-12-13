@@ -6,6 +6,9 @@
     ./monitors.nix
     ./settings.nix
     ./binds.nix
+    ./capture.nix
+    ./power.nix
+    ./aerospace.nix
     ./windowrules.nix
     ./hypridle.nix
     ./hyprlock.nix

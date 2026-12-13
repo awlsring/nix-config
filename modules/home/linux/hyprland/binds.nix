@@ -1,4 +1,4 @@
-{ ... }:
+{ config, lib, ... }:
 {
   wayland.windowManager.hyprland.settings = {
     binds = {
@@ -6,43 +6,30 @@
     };
 
     bind = [
-      # show keybinds list
-      "$mainMod, F1, exec, show-keybinds"
-
-      # keybindings
+      "$mainMod, F1, exec, hyprctl binds -j | jq -r '.[] | [.modmask, .key, .dispatcher, .arg] | @tsv' | vicinae dmenu -p Shortcuts"
       "$mainMod, Return, exec, ghostty --gtk-single-instance=true"
-      "ALT, Return, exec, [float on; size 1111 700] ghostty"
-      "$mainMod, SPACE, exec, wofi --show drun"
       "$mainMod SHIFT, Return, exec, [fullscreen on] ghostty"
-      "$mainMod, B, exec, [workspace 1 silent] zen-beta"
+      "$mainMod, SPACE, exec, vicinae toggle"
+      "$mainMod, D, exec, vicinae toggle"
+      "$mainMod, B, exec, firefox"
+      "$mainMod SHIFT, D, exec, discord"
       "$mainMod, Q, killactive,"
       "$mainMod, F, fullscreen, 0"
       "$mainMod SHIFT, F, fullscreen, 1"
-      "$mainMod, Space, exec, toggle-float"
-      "$mainMod, D, exec, vicinae vicinae://toggle"
-      "$mainMod SHIFT, D, exec, webcord --enable-features=UseOzonePlatform --ozone-platform=wayland"
-      "$mainMod SHIFT, S, exec, hyprctl dispatch exec '[workspace 5 silent] SoundWireServer'"
-      "$mainMod, Escape, exec, swaylock"
+      "$mainMod, L, exec, hyprlock"
+      "$mainMod, Escape, exec, hyprlock"
       "ALT, Escape, exec, hyprlock"
-      "$mainMod SHIFT, Escape, exec, power-menu"
+      "$mainMod SHIFT, Escape, exec, wlogout"
       "$mainMod, P, pseudo,"
       "$mainMod, X, layoutmsg, togglesplit"
-      "$mainMod, T, exec, toggle-oppacity"
-      "$mainMod, E, exec, nemo"
-      "ALT, E, exec, hyprctl dispatch exec '[float on; size 1111 700] nemo'"
-      "$mainMod SHIFT, B, exec, toggle-waybar"
-      "$mainMod, C ,exec, hyprpicker -a"
-      "$mainMod, W,exec, wallpaper-picker"
-      "$mainMod SHIFT, W,exec, hyprctl dispatch exec '[float on; size 925 615] waypaper'"
+      "$mainMod, T, togglefloating,"
+      "$mainMod, E, exec, nautilus --new-window"
+      "ALT, E, exec, nautilus --new-window"
+      "$mainMod SHIFT, B, exec, systemctl --user kill -s USR1 waybar.service"
+      "$mainMod, C, exec, hyprpicker -a"
+      "$mainMod, W, exec, nwg-displays"
       "$mainMod, N, exec, swaync-client -t -sw"
-      "CTRL SHIFT, Escape, exec, hyprctl dispatch exec '[workspace 9] missioncenter'"
-      "$mainMod, equal, exec, woomer"
-      # "$mainMod SHIFT, W, exec, vm-start"
-
-      # screenshot
-      ",Print, exec, screenshot --copy"
-      "$mainMod, Print, exec, screenshot --save"
-      "$mainMod SHIFT, Print, exec, screenshot --swappy"
+      "CTRL SHIFT, Escape, exec, missioncenter"
 
       # switch focus
       "$mainMod, left,  movefocus, l"
@@ -52,7 +39,6 @@
       "$mainMod, h, movefocus, l"
       "$mainMod, j, movefocus, d"
       "$mainMod, k, movefocus, u"
-      "$mainMod, l, movefocus, r"
 
       "$mainMod, left,  alterzorder, top"
       "$mainMod, right, alterzorder, top"
@@ -61,7 +47,6 @@
       "$mainMod, h, alterzorder, top"
       "$mainMod, j, alterzorder, top"
       "$mainMod, k, alterzorder, top"
-      "$mainMod, l, alterzorder, top"
 
       "CTRL ALT, up, exec, hyprctl dispatch focuswindow floating"
       "CTRL ALT, down, exec, hyprctl dispatch focuswindow tiled"
@@ -76,19 +61,17 @@
       "$mainMod, 7, workspace, 7"
       "$mainMod, 8, workspace, 8"
       "$mainMod, 9, workspace, 9"
-      "$mainMod, 0, workspace, 10"
 
-      # same as above, but switch to the workspace
+      # Send silently. Shift+3/4/5 are reserved for capture.
       "$mainMod SHIFT, 1, movetoworkspacesilent, 1" # movetoworkspacesilent
       "$mainMod SHIFT, 2, movetoworkspacesilent, 2"
-      "$mainMod SHIFT, 3, movetoworkspacesilent, 3"
-      "$mainMod SHIFT, 4, movetoworkspacesilent, 4"
-      "$mainMod SHIFT, 5, movetoworkspacesilent, 5"
+      "$mainMod CTRL SHIFT, 3, movetoworkspacesilent, 3"
+      "$mainMod CTRL SHIFT, 4, movetoworkspacesilent, 4"
+      "$mainMod CTRL SHIFT, 5, movetoworkspacesilent, 5"
       "$mainMod SHIFT, 6, movetoworkspacesilent, 6"
       "$mainMod SHIFT, 7, movetoworkspacesilent, 7"
       "$mainMod SHIFT, 8, movetoworkspacesilent, 8"
       "$mainMod SHIFT, 9, movetoworkspacesilent, 9"
-      "$mainMod SHIFT, 0, movetoworkspacesilent, 10"
       "$mainMod CTRL, c, movetoworkspace, empty"
 
       # window control
@@ -120,7 +103,8 @@
       "$mainMod ALT, l, moveactive, 80 0"
 
       # media and volume controls
-      # ",XF86AudioMute,exec, pamixer -t"
+      ", XF86AudioMute, exec, volumectl toggle-mute"
+      ", XF86AudioMicMute, exec, volumectl -m toggle-mute"
       ",XF86AudioPlay,exec, playerctl play-pause"
       ",XF86AudioNext,exec, playerctl next"
       ",XF86AudioPrev,exec, playerctl previous"
@@ -130,7 +114,23 @@
       "$mainMod, mouse_up, workspace, e+1"
 
       # clipboard manager
-      "$mainMod, V, exec, vicinae vicinae://extensions/vicinae/clipboard/history"
+      "$mainMod, V, exec, vicinae deeplink vicinae://launch/clipboard/history"
+    ] ++ lib.optionals (!config.aerospace.enable) [
+      "$mainMod, 0, workspace, 10"
+      "$mainMod SHIFT, 0, movetoworkspacesilent, 10"
+      "ALT, Return, exec, [float on; size 1111 700] ghostty"
+    ];
+
+    bindel = [
+      ", XF86AudioRaiseVolume, exec, volumectl up"
+      ", XF86AudioLowerVolume, exec, volumectl down"
+    ] ++ lib.optionals config.frameworkDesktop.enable [
+      ", XF86MonBrightnessUp, exec, lightctl up"
+      ", XF86MonBrightnessDown, exec, lightctl down"
+      ", XF86KbdBrightnessUp, exec, lightctl -D framework_laptop::kbd_backlight up 20%"
+      ", XF86KbdBrightnessDown, exec, lightctl -D framework_laptop::kbd_backlight down 20%"
+      "$mainMod, F7, exec, lightctl -D framework_laptop::kbd_backlight down 20%"
+      "$mainMod, F8, exec, lightctl -D framework_laptop::kbd_backlight up 20%"
     ];
 
     # mouse binding

@@ -1,7 +1,12 @@
-{ ... }:
+{ config, lib, ... }:
 {
   wayland.windowManager.hyprland.settings = {
     "$mainMod" = "SUPER";
+
+    gesture = lib.optionals config.frameworkDesktop.enable [
+      "3, horizontal, workspace"
+      "3, up, dispatcher, exec, workspace-overview"
+    ];
 
     input = {
       kb_layout = "us,fr";
@@ -19,8 +24,8 @@
 
     general = {
       layout = "dwindle";
-      gaps_in = 6;
-      gaps_out = 12;
+      gaps_in = if config.aerospace.enable then 4 else 6;
+      gaps_out = if config.aerospace.enable then 8 else 12;
       border_size = 2;
       "col.active_border" = "rgb(98971A) rgb(CC241D) 45deg";
       "col.inactive_border" = "0x00000000";

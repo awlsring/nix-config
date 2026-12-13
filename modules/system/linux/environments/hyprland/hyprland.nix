@@ -24,22 +24,17 @@ in {
 
     environment.sessionVariables = {
       NIXOS_OZONE_WL = "1";
-      WLR_NO_HARDWARE_CURSORS = "1";
     };
 
     programs.hyprlock.enable = true;
-    services.hypridle.enable = true;
-
-    environment.systemPackages = with pkgs; [
-      kitty
-      pyprland
-      hyprpicker
-      hyprcursor
-      hyprlock
-      hypridle
-      hyprpaper
-      hyprsunset
-      hyprpolkitagent
-    ];
+    services.upower.enable = true;
+    services.gvfs.enable = true;
+    services.udisks2.enable = true;
+    programs.dconf.enable = true;
+    services.logind.settings.Login = lib.mkIf (config.machine.class == "laptop") {
+      HandleLidSwitch = "suspend";
+      HandleLidSwitchDocked = "ignore";
+      HandlePowerKey = "suspend";
+    };
   };
 }

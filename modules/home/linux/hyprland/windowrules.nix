@@ -1,4 +1,4 @@
-{ ... }:
+{ config, lib, ... }:
 {
   wayland.windowManager.hyprland.settings = {
     windowrule = [
@@ -29,10 +29,7 @@
       "match:class ^(Gimp-2.10)$, workspace 4"
       "match:class ^(Aseprite)$, workspace 4"
       "match:class ^(Audacious)$, workspace 5"
-      "match:class ^(Spotify)$, workspace 5"
       "match:class ^(com.obsproject.Studio)$, workspace 8"
-      "match:class ^(discord)$, workspace 10"
-      "match:class ^(WebCord)$, workspace 10"
       "match:class ^(mpv)$, idle_inhibit focus"
       "match:class ^(firefox)$, idle_inhibit fullscreen"
       "match:class ^(org.gnome.Calculator)$, float on"
@@ -75,6 +72,10 @@
       "match:class ^()$, match:title ^()$, opaque on"
       "match:class ^()$, match:title ^()$, no_shadow on"
       "match:class ^()$, match:title ^()$, no_blur on"
+    ] ++ lib.optionals (!config.aerospace.enable) [
+      "match:class ^(Spotify)$, workspace 5"
+      "match:class ^(discord)$, workspace 10"
+      "match:class ^(WebCord)$, workspace 10"
     ];
 
     layerrule = [
@@ -84,7 +85,7 @@
     ];
 
     # No gaps when only
-    workspace = [
+    workspace = lib.optionals (!config.aerospace.enable) [
       "w[t1], gapsout:0, gapsin:0"
       "w[tg1], gapsout:0, gapsin:0"
       "f[1], gapsout:0, gapsin:0"
