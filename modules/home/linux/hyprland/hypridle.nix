@@ -5,6 +5,7 @@
   ...
 }: let
   cfg = config.frameworkDesktop;
+  lockCommand = "pidof hyprlock || hyprlock";
   brightness = "${pkgs.brightnessctl}/bin/brightnessctl";
   keyboard = "${brightness} --device=framework_laptop::kbd_backlight";
 in {
@@ -14,8 +15,10 @@ in {
       enable = true;
       settings = {
         general = {
-          lock_cmd = "pidof hyprlock || hyprlock";
-          before_sleep_cmd = "loginctl lock-sessions";
+          lock_cmd = lockCommand;
+          # Locking every session can trigger polkit and take the fingerprint
+          # reader away from Hyprlock during suspend and resume.
+          before_sleep_cmd = if cfg.enable then lockCommand else "loginctl lock-sessions";
           after_sleep_cmd = "hyprctl dispatch dpms on";
         };
         listener =
@@ -27,7 +30,7 @@ in {
           ++ [
             {
               timeout = 300;
-              on-timeout = "pidof hyprlock || hyprlock";
+              on-timeout = lockCommand;
             }
             {
               timeout = 380;

@@ -83,6 +83,8 @@ in {
   };
 
   environments.hyprland.enable = true;
+  # Ched's Goodix 27c6:609c matches enrolled prints with native libfprint.
+  services.fprintd.tod.enable = lib.mkForce false;
   # Hyprlock talks to fprintd directly while PAM handles passwords.
   security.pam.services.hyprlock.fprintAuth = false;
   programs._1password-gui = {
