@@ -11,6 +11,20 @@
 }: let
   username = "awlsring";
   wallpaper = wallpapers.deer-sunset;
+
+  # Ched's GTK2 widget style is not a Qt Quick module. Keep the override
+  # local to the OpenCloud GUI and leave opencloudcmd unchanged.
+  opencloud = pkgs.symlinkJoin {
+    name = "opencloud-desktop-ched";
+    paths = [pkgs.opencloud-desktop];
+    nativeBuildInputs = [pkgs.makeWrapper];
+    postBuild = ''
+      wrapProgram "$out/bin/opencloud" \
+        --unset QT_QPA_PLATFORMTHEME \
+        --set QT_STYLE_OVERRIDE Fusion \
+        --set QT_QUICK_CONTROLS_STYLE Fusion
+    '';
+  };
 in {
   imports = [
     linuxModules.system
@@ -51,7 +65,7 @@ in {
   services.tailscale.enable = true;
 
   # Only seed the setup wizard. The desktop client owns account and sync state.
-  environment.systemPackages = [pkgs.opencloud-desktop];
+  environment.systemPackages = [opencloud];
   environment.etc."OpenCloud/OpenCloud.conf".text = ''
     [Wizard]
     ServerUrl=https://drive.us-drig-1.drigs.org
