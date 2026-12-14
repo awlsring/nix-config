@@ -25,7 +25,7 @@ in {
   brew = {
     enable = true;
     apps = {
-      extras = ["godot" "codex" "claude-code" "claude" "codex-app" "notion"];
+      extras = ["godot" "codex" "claude-code" "claude" "codex-app" "notion" "opencloud"];
       masExtras = {
         "Tailscale" = 1475387142;
         "Xcode" = 497799835;
@@ -33,6 +33,11 @@ in {
       };
     };
   };
+
+  # Qt serializes Wizard/ServerUrl as a dotted key in the system plist.
+  system.defaults.CustomSystemPreferences."/Library/Preferences/eu.opencloud.desktop"."Wizard.ServerUrl" =
+    "https://drive.us-drig-1.drigs.org";
+  environment.etc."resolver/drive.us-drig-1.drigs.org".text = "nameserver 10.10.10.10\n";
 
   aerospace.enable = true;
 

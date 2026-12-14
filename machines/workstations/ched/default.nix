@@ -50,6 +50,13 @@ in {
   # Sign in and manage tailnet preferences locally with the Tailscale CLI.
   services.tailscale.enable = true;
 
+  # Only seed the setup wizard. The desktop client owns account and sync state.
+  environment.systemPackages = [pkgs.opencloud-desktop];
+  environment.etc."OpenCloud/OpenCloud.conf".text = ''
+    [Wizard]
+    ServerUrl=https://drive.us-drig-1.drigs.org
+  '';
+
   machine = {
     username = username;
     hostname = "ched";
