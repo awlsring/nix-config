@@ -1,4 +1,4 @@
-{picker}: {
+{panel}: {
   pkgs,
   lib,
   ...
@@ -15,12 +15,8 @@
   '';
   menu = pkgs.writeShellApplication {
     name = "waybar-airpods";
-    runtimeInputs = [tools pkgs.coreutils pkgs.jq pkgs.libnotify];
-    text =
-      ''
-        pick() { ${picker} --dmenu --index --prompt="AirPods  "; }
-      ''
-      + builtins.readFile ./airpods-menu.sh;
+    runtimeInputs = [tools pkgs.coreutils pkgs.jq];
+    text = builtins.readFile ./airpods-menu.sh;
   };
   settings = pkgs.writeShellApplication {
     name = "airpods-settings";
@@ -69,12 +65,13 @@ in {
   ];
 
   programs.waybar.settings.mainBar."custom/airpods" = {
-    exec = "${lib.getExe menu} status";
+    exec = lib.getExe menu;
     interval = 4;
     return-type = "json";
     hide-empty-text = true;
+    tooltip = false;
     escape = true;
-    on-click = "${lib.getExe menu} menu";
+    on-click = "${lib.getExe panel} airpods";
     on-click-right = lib.getExe settings;
   };
   programs.waybar.style = lib.mkAfter ''

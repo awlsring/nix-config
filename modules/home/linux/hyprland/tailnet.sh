@@ -31,13 +31,7 @@ rows=$(jq -r '.[] |
   (if .selected then "✓  " else "   " end) +
   (if (.nickname // "") != "" then .nickname else .account end) +
   "   ·   " + .tailnet | gsub("[[:cntrl:]]"; " ")' <<< "$profiles")
-choice=$(fuzzel --dmenu --index --anchor=top-right \
-  --x-margin=12 --y-margin=6 --width=38 --lines=8 --minimal-lines \
-  --line-height=32 \
-  --horizontal-pad=14 --vertical-pad=10 --inner-pad=6 --prompt="Tailscale  " \
-  --background-color=181825ff --text-color=cdd6f4ff --input-color=cdd6f4ff \
-  --prompt-color=89b4faff --selection-color=313244ff --selection-text-color=cdd6f4ff \
-  --border-color=45475aff --border-radius=10 <<< "$rows") || exit 0
+choice=$(pick <<< "$rows") || exit 0
 [[ "$choice" =~ ^[0-9]+$ ]] || exit 0
 id=$(jq -r --argjson i "$choice" '.[$i] | select(.selected != true) | .id // empty' <<< "$profiles")
 [[ -n "$id" ]] || exit 0

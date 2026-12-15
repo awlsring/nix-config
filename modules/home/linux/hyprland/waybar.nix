@@ -7,10 +7,13 @@
   ...
 }: let
   tailscaleEnabled = osConfig.services.tailscale.enable;
+  picker = import ./picker.nix {inherit pkgs lib;};
   tailnet = pkgs.writeShellApplication {
     name = "waybar-tailnet";
-    runtimeInputs = [osConfig.services.tailscale.package pkgs.jq pkgs.fuzzel pkgs.libnotify];
-    text = builtins.readFile ./tailnet.sh;
+    runtimeInputs = [osConfig.services.tailscale.package pkgs.jq pkgs.libnotify];
+    text = ''
+      pick() { ${picker} --dmenu --index --prompt="Tailscale  "; }
+    '' + builtins.readFile ./tailnet.sh;
   };
   tailscaleIcon = pkgs.writeText "tailscale.svg" ''
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" fill="#89b4fa">

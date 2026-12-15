@@ -53,9 +53,15 @@ in {
     font-name = "Inter 11";
     monospace-font-name = "JetBrains Mono 11";
   };
+  services.swaync.settings = {
+    control-center-width = 396;
+    control-center-margin-top = 10;
+    control-center-margin-right = 12;
+    control-center-margin-bottom = 12;
+  };
   services.swaync.style = ''
     @import url("file://${pkgs.swaynotificationcenter}/etc/xdg/swaync/style.css");
-    * { font-family: "Inter", "Symbols Nerd Font Mono"; }
+    ${builtins.readFile ./notifications.css}
   '';
   wayland.windowManager.hyprland.settings.plugin.hyprbars.bar_text_font = "Inter Medium";
   # Route pointer events to the hovered window while retaining click-to-focus.

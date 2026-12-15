@@ -1,0 +1,66 @@
+* {
+  font-family: Inter, "Symbols Nerd Font Mono";
+  font-size: 14px;
+  color: #e8ecfb;
+  text-shadow: none;
+  -gtk-icon-shadow: none;
+}
+window, viewport, scrolledwindow { background: transparent; border: 0; }
+#panel {
+  background: #191c29;
+  border: 1px solid #393e54;
+  border-radius: 20px;
+  padding: 18px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.24);
+}
+#title { font-size: 19px; font-weight: 700; }
+#subtitle, #note { font-size: 13px; color: #abb4cd; }
+#note { padding: 8px 4px; }
+#warning { font-size: 13px; color: #ffb4a5; }
+#section { color: #abb4cd; font-size: 12px; font-weight: 600; padding: 6px 3px 0; }
+#hero { background: #a5c3ff; color: #182946; border-radius: 14px; font-size: 22px; }
+button, #meter {
+  min-height: 0;
+  padding: 12px;
+  background: #242939;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  box-shadow: none;
+  outline: none;
+  transition: background 140ms;
+}
+button:hover { background: #30374c; }
+button:focus { border-color: #96baff; }
+button:disabled { opacity: 0.65; }
+button#footer { background: transparent; padding: 9px 4px 0; border-radius: 0; border-top: 1px solid #34394d; }
+#footer label { color: #b7c8f6; font-size: 13px; font-weight: 600; }
+#footer:hover label { color: #ffffff; }
+#glyph { color: #adbeef; font-size: 19px; }
+#action { color: #adc9ff; font-weight: 600; font-size: 13px; }
+#active { background: #263652; }
+#active #glyph, #active #action { color: #99dece; }
+#meter { padding: 12px 7px; }
+#percent { font-size: 17px; font-weight: 600; }
+progressbar trough, progressbar progress { min-height: 4px; border: 0; border-radius: 4px; }
+progressbar trough { background: #393e54; min-width: 60px; }
+progressbar progress { background: #99dece; }
+progressbar#low progress { background: #f9b780; }
+switch { background: #414961; border-radius: 16px; border: 0; box-shadow: none; }
+switch:checked { background: #91baff; }
+switch slider { min-width: 18px; min-height: 18px; margin: 3px; border: 0; border-radius: 50%; background: #fff; }
+button#more { padding: 8px; background: transparent; }
+button#more label { color: #a5c3ff; font-size: 13px; }
+button#more:hover { background: #242939; }
+scale { padding: 8px 6px; }
+scale trough, scale highlight { min-height: 7px; border: 0; border-radius: 5px; }
+scale trough { background: #393e54; }
+scale highlight { background: #91baff; }
+scale slider {
+  min-width: 17px;
+  min-height: 17px;
+  margin: -5px;
+  border: 0;
+  border-radius: 50%;
+  background: #e8ecfb;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+}
