@@ -11,7 +11,19 @@ typedef struct {
     int channel;
 } Panels;
 
+// Let SwayNC render its own history and actions. Its hover timer starts
+// when the pointer leaves the bell, just like the local panel timer.
+static void notifications(const char *action) {
+    GDBusConnection *bus = g_bus_get_sync(G_BUS_TYPE_SESSION, NULL, NULL);
+    if (!bus) return;
+    g_dbus_connection_call(bus, "org.erikreider.swaync.cc", "/org/erikreider/swaync/cc",
+                           "org.erikreider.swaync.cc", "PanelHover", g_variant_new("(s)", action),
+                           NULL, G_DBUS_CALL_FLAGS_NONE, 1000, NULL, NULL, NULL);
+    g_object_unref(bus);
+}
+
 static void stop(Panels *p) {
+    if (g_strcmp0(p->current, "notifications") == 0) notifications("close");
     if (p->channel >= 0) close(p->channel);
     p->channel = -1;
     p->current = NULL;
@@ -20,6 +32,12 @@ static void stop(Panels *p) {
 static gboolean show_panel(gpointer data) {
     Panels *p = data;
     p->timer = 0;
+    if (g_str_equal(p->pending, "notifications")) {
+        if (p->current != p->pending) stop(p);
+        p->current = p->pending;
+        notifications("enter");
+        return G_SOURCE_REMOVE;
+    }
     if (p->current == p->pending &&
         send(p->channel, "+", 1, MSG_NOSIGNAL | MSG_DONTWAIT) == 1)
         return G_SOURCE_REMOVE;
@@ -67,14 +85,19 @@ static gboolean event(GtkWidget *widget, GdkEvent *e, gpointer root) {
         p->pending = mode;
         p->timer = g_timeout_add(140, show_panel, p);
     } else if (p->current == mode) {
-        send(p->channel, "-", 1, MSG_NOSIGNAL | MSG_DONTWAIT);
+        if (g_str_equal(mode, "notifications"))
+            notifications("leave");
+        else
+            send(p->channel, "-", 1, MSG_NOSIGNAL | MSG_DONTWAIT);
     }
     return FALSE;
 }
 
 static void attach(GtkWidget *widget, gpointer root) {
-    static const char *names[] = {"pulseaudio", "custom-airpods", "bluetooth", "network"};
-    static const char *modes[] = {"volume", "airpods", "bluetooth", "wifi"};
+    static const char *names[] = {"custom-tailscale", "custom-notifications", "pulseaudio",
+                                  "custom-airpods", "bluetooth", "network", "battery"};
+    static const char *modes[] = {"tailscale", "notifications", "volume",
+                                  "airpods", "bluetooth", "wifi", "battery"};
     if (GTK_IS_LABEL(widget)) {
         GtkWidget *box = gtk_widget_get_parent(widget);
         if (!GTK_IS_EVENT_BOX(box)) return;

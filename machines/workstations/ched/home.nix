@@ -53,7 +53,17 @@ in {
     font-name = "Inter 11";
     monospace-font-name = "JetBrains Mono 11";
   };
+  services.swaync.package = pkgs.swaynotificationcenter.overrideAttrs (old: {
+    patches = (old.patches or []) ++ [./swaync-hover.patch];
+  });
   services.swaync.settings = {
+    widgets = lib.mkForce [
+      "title" "dnd" "buttons-grid" "volume" "backlight" "mpris" "notifications"
+    ];
+    widget-config.title = {
+      text = "󰂚   Notifications";
+      button-text = "Clear all";
+    };
     control-center-width = 396;
     control-center-margin-top = 10;
     control-center-margin-right = 12;

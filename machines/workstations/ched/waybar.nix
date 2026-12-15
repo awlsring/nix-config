@@ -25,6 +25,8 @@ in {
   # Keep a dismissed popup from fading over the next one.
   wayland.windowManager.hyprland.settings.layerrule = [
     "match:namespace ^waybar-panel$, no_anim on"
+    "match:namespace ^swaync-control-center$, no_anim on"
+    "match:namespace ^swaync-control-center$, dim_around off"
   ];
 
   services.network-manager-applet.enable = true;
@@ -114,7 +116,14 @@ in {
       format = lib.mkForce "<span foreground='#b0b6ce'>{0:%a, %b %e}</span>  <span foreground='#55566e'>│</span>  {0:%H:%M}";
       tooltip = lib.mkForce true;
     };
-    "custom/notifications".format = lib.mkForce "󰂚";
+    "custom/notifications" = {
+      format = lib.mkForce "󰂚";
+      tooltip = false;
+    };
+    "custom/tailscale" = lib.mkIf osConfig.services.tailscale.enable {
+      tooltip = false;
+      on-click = lib.mkForce "${lib.getExe panel} tailscale";
+    };
     pulseaudio = {
       tooltip = lib.mkForce false;
       on-click = lib.mkForce "${lib.getExe panel} volume";
@@ -152,6 +161,8 @@ in {
       tooltip-format-disconnected = "Disconnected";
     };
     battery = {
+      tooltip = lib.mkForce false;
+      on-click = "${lib.getExe panel} battery";
       format-full = lib.mkForce "  {capacity}%";
       format = lib.mkForce "{icon}  {capacity}%";
     };
@@ -223,6 +234,7 @@ in {
       background-color: #2b3854;
     }
     #custom-stats, #custom-tray-toggle { color: #939db9; }
+    #battery:hover { background-color: #2b3854; border-radius: 0 9px 9px 0; }
     #battery.charging { color: #99dece; }
     #bluetooth.off, #bluetooth.disabled { color: #a6adc8; }
     #bluetooth.connected { color: #89b4fa; }

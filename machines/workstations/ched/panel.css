@@ -44,7 +44,7 @@ button#footer { background: transparent; padding: 9px 4px 0; border-radius: 0; b
 progressbar trough, progressbar progress { min-height: 4px; border: 0; border-radius: 4px; }
 progressbar trough { background: #393e54; min-width: 60px; }
 progressbar progress { background: #99dece; }
-progressbar#low progress { background: #f9b780; }
+progressbar#low progress, progressbar#charge-low progress { background: #f9b780; }
 switch { background: #414961; border-radius: 16px; border: 0; box-shadow: none; }
 switch:checked { background: #91baff; }
 switch slider { min-width: 18px; min-height: 18px; margin: 3px; border: 0; border-radius: 50%; background: #fff; }
@@ -64,3 +64,8 @@ scale slider {
   background: #e8ecfb;
   box-shadow: 0 1px 4px rgba(0,0,0,0.25);
 }
+#charge { font-size: 24px; font-weight: 700; }
+#charge-bar, #charge-low { margin-top: 3px; }
+#charge-bar trough, #charge-bar progress, #charge-low trough, #charge-low progress { min-height: 8px; }
+box#footer { border-top: 1px solid #34394d; padding: 12px 3px 0; }
+box#footer label { color: #abb4cd; }

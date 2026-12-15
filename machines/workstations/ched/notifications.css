@@ -34,7 +34,10 @@
 .widget-buttons-grid flowboxchild > button:hover, .widget-title > button:hover {
   background: #374560;
 }
-.widget-title > label { font-size: 18px; font-weight: 700; }
+.widget-title { padding: 4px 8px 8px; }
+.widget-title > label { font-size: 19px; font-weight: 700; }
+.widget-title > button:disabled { opacity: 0.5; }
+.widget-dnd label { font-size: 14px; color: #c7daff; }
 .widget-volume, .widget-backlight, .widget-dnd { padding: 4px 10px; }
 .control-center scale highlight, .control-center switch:checked { background: #91baff; }
 .control-center scale trough { background: #363d55; }

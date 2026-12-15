@@ -1,5 +1,7 @@
-"""Waybar quick controls for Bluetooth and AirPods on ched."""
+"""Waybar quick controls on ched."""
+import json
 import os
+import shutil
 import subprocess
 import sys
 
@@ -101,9 +103,12 @@ class Panel:
         self.warning.set_max_width_chars(40)
         self.warning.set_no_show_all(True)
         box.add(self.warning)
-        footer = row("", title + " settings", "", lambda: self.launch(settings))
+        if settings:
+            self.add_footer(row("", title + " settings", "", lambda: self.launch(settings)))
+
+    def add_footer(self, footer):
         footer.set_name("footer")
-        box.add(footer)
+        self.box.add(footer)
 
     def icon_event(self, fd, condition):
         # The Waybar module owns this connection for one popup at a time.
@@ -195,6 +200,108 @@ def call(proxy, method, done, params=None):
         else:
             done(None)
     proxy.call(method, params, Gio.DBusCallFlags.NONE, 45000, None, finish)
+
+
+class Battery(Panel):
+    states = {1: "Charging", 2: "On battery", 3: "Empty", 4: "Fully charged",
+              5: "Charging paused", 6: "Pending discharge"}
+    modes = [("power-saver", "Power Saver", ""), ("balanced", "Balanced", ""),
+             ("performance", "Performance", "")]
+
+    def __init__(self):
+        super().__init__("Battery", "", None)
+        self.percent = label("", "charge")
+        self.header.add(self.percent)
+        self.gauge = Gtk.ProgressBar()
+        self.body.add(self.gauge)
+        usage = Gtk.Box()
+        self.estimate = label("", "subtitle")
+        self.rate = label("", "subtitle")
+        usage.pack_start(self.estimate, True, True, 0)
+        usage.add(self.rate)
+        self.body.add(usage)
+        self.stats = Gtk.Box()
+        self.health = label("")
+        self.cycles = label("")
+        self.stats.pack_start(self.health, True, True, 0)
+        self.stats.add(self.cycles)
+        self.add_footer(self.stats)
+
+        # The Framework pack reports health and cycles on the physical device.
+        self.pack = self.proxy("org.freedesktop.UPower",
+                               "/org/freedesktop/UPower/devices/battery_BAT1",
+                               "org.freedesktop.UPower.Device")
+        if not prop(self.pack, "IsPresent"):
+            self.pack = self.proxy("org.freedesktop.UPower",
+                                   "/org/freedesktop/UPower/devices/DisplayDevice",
+                                   "org.freedesktop.UPower.Device")
+        self.pack.connect("g-properties-changed", self.update_charge)
+        self.update_charge()
+
+        self.profiles = self.proxy("org.freedesktop.UPower.PowerProfiles",
+                                   "/org/freedesktop/UPower/PowerProfiles",
+                                   "org.freedesktop.UPower.PowerProfiles")
+        available = {p["Profile"] for p in prop(self.profiles, "Profiles", [])}
+        if not available:
+            self.warn("Power profiles unavailable.")
+            return
+        self.body.add(label("Power mode", "section"))
+        self.buttons = {}
+        for key, title, icon in self.modes:
+            if key in available:
+                button = row(icon, title, "", lambda mode=key: self.select(mode))
+                self.body.add(button)
+                self.buttons[key] = button
+        self.profiles.connect("g-properties-changed", self.update_mode)
+        self.update_mode()
+
+    @staticmethod
+    def proxy(service, path, interface):
+        return Gio.DBusProxy.new_for_bus_sync(Gio.BusType.SYSTEM, Gio.DBusProxyFlags.NONE,
+                                              None, service, path, interface, None)
+
+    def update_charge(self, *_):
+        level = prop(self.pack, "Percentage", -1)
+        state = prop(self.pack, "State")
+        self.subtitle.set_text(self.states.get(state, "Status unavailable"))
+        self.percent.set_text(f"{level:.0f}%" if level >= 0 else "—")
+        self.gauge.set_fraction(max(0, min(100, level)) / 100)
+        self.gauge.set_name("charge-low" if state == 2 and level <= 20 else "charge-bar")
+        seconds = prop(self.pack, "TimeToFull" if state == 1 else "TimeToEmpty", 0)
+        estimate = ""
+        if state in (1, 2):
+            estimate = "Estimating time…"
+            if seconds > 0:
+                hours, minutes = divmod(max(1, round(seconds / 60)), 60)
+                duration = (f"{hours}h " if hours else "") + f"{minutes}m"
+                estimate = "About " + duration + (" to full" if state == 1 else " left")
+        self.estimate.set_text(estimate)
+        watts = prop(self.pack, "EnergyRate", 0)
+        self.rate.set_text(f"{watts:.1f} W" if watts > 0 and state in (1, 2) else "")
+        health = prop(self.pack, "Capacity", 0)
+        cycles = prop(self.pack, "ChargeCycles", -1)
+        self.health.set_text(f"Health   {health:.0f}%" if health > 0 else "")
+        self.cycles.set_text(f"Cycles   {cycles}" if cycles >= 0 else "")
+
+    def update_mode(self, *_):
+        active = prop(self.profiles, "ActiveProfile")
+        for mode, button in self.buttons.items():
+            button.set_name("active" if mode == active else "row")
+            button.action_label.set_text("✓" if mode == active else "")
+
+    def select(self, mode):
+        if mode == prop(self.profiles, "ActiveProfile"):
+            return
+        self.body.set_sensitive(False)
+
+        def done(error):
+            self.body.set_sensitive(True)
+            self.warn("Couldn’t change power mode." if error else "")
+            self.update_mode()
+
+        params = GLib.Variant("(ssv)", (self.profiles.get_interface_name(), "ActiveProfile",
+                                      GLib.Variant("s", mode)))
+        call(self.profiles, "org.freedesktop.DBus.Properties.Set", done, params)
 
 
 class Bluetooth(Panel):
@@ -341,6 +448,83 @@ class Bluetooth(Panel):
                                   else "Turn on Bluetooth to find devices.", "note"))
         self.body.show_all()
         return True
+
+
+class Tailscale(Panel):
+    def __init__(self):
+        super().__init__("Tailscale", "󰖂", None)
+        self.add_footer(row("", "Refresh profiles", "", self.refresh))
+        self.cli = shutil.which("tailscale")
+        self.busy = False
+        self.body.add(label("Saved tailnets", "section"))
+        self.profiles = stack(6)
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroll.set_max_content_height(318)
+        scroll.set_propagate_natural_height(True)
+        scroll.add(self.profiles)
+        self.body.add(scroll)
+        self.refresh()
+
+    def read(self, *args):
+        data = subprocess.check_output([self.cli, *args, "--json"], timeout=2,
+                                       stderr=subprocess.DEVNULL)
+        return json.loads(data)
+
+    def refresh(self):
+        if self.busy:
+            return
+        self.warn()
+        for child in self.profiles.get_children():
+            child.destroy()
+        try:
+            profiles = self.read("switch", "--list")
+            state = self.read("status", "--peers=false").get("BackendState")
+        except (OSError, subprocess.SubprocessError, ValueError):
+            self.subtitle.set_text("Unavailable")
+            self.warn("Couldn’t read Tailscale profiles. Try refreshing.")
+            return
+        running = state == "Running"
+        self.subtitle.set_text("Connected" if running else "Offline")
+        if not profiles:
+            self.profiles.add(label("No saved accounts. Sign in with tailscale login.", "note"))
+        for profile in sorted(profiles, key=lambda item: not item["selected"]):
+            selected = profile["selected"]
+            name = profile.get("nickname") or profile.get("account") or profile["tailnet"]
+            action = ("✓  Active" if running else "Selected") if selected else "Switch"
+            button = row("󰖂", name, action, lambda p=profile: self.switch(p), selected)
+            button.set_tooltip_text(profile["tailnet"])
+            self.profiles.add(button)
+        self.profiles.show_all()
+
+    def switch(self, profile):
+        if self.busy or profile["selected"]:
+            return
+        self.busy = True
+        self.body.set_sensitive(False)
+        self.subtitle.set_text("Switching…")
+        # Only an explicit click on another profile invokes sudo.
+        try:
+            proc = Gio.Subprocess.new(
+                ["sudo", "-n", self.cli, "switch", "--", profile["id"]],
+                Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_SILENCE)
+            proc.wait_check_async(None, self.switched)
+        except GLib.Error:
+            self.failed()
+
+    def switched(self, proc, result):
+        try:
+            proc.wait_check_finish(result)
+        except GLib.Error:
+            self.failed()
+        else:
+            self.window.destroy()
+
+    def failed(self):
+        self.busy = False
+        self.body.set_sensitive(True)
+        self.refresh()
+        self.warn("Couldn’t switch tailnets. Check your Tailscale login.")
 
 
 class AirPods(Panel):
@@ -649,7 +833,8 @@ class Wifi(Panel):
 
 
 if __name__ == "__main__":
-    panels = {"airpods": AirPods, "bluetooth": Bluetooth, "volume": Volume, "wifi": Wifi}
+    panels = {"airpods": AirPods, "bluetooth": Bluetooth, "volume": Volume,
+              "wifi": Wifi, "tailscale": Tailscale, "battery": Battery}
     panel = panels[sys.argv[2]]()
     panel.window.show_all()
     panel.window.set_focus(None)

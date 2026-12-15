@@ -1,0 +1,107 @@
+--- a/src/controlCenter/controlCenter.vala
++++ b/src/controlCenter/controlCenter.vala
+@@ -18,6 +18,39 @@
+
+         private string ?monitor_name = null;
+
++        // Waybar initiates hover, GTK tracks the panel itself, including children.
++        private bool hover_mode = false;
++        private bool over_bell = false;
++        private bool over_panel = false;
++        private uint leave_timer = 0;
++
++        private void update_hover () {
++            if (leave_timer != 0) {
++                Source.remove (leave_timer);
++                leave_timer = 0;
++            }
++            if (hover_mode && !over_bell && !over_panel) {
++                leave_timer = Timeout.add (360, () => {
++                    leave_timer = 0;
++                    set_visibility (false);
++                    return Source.REMOVE;
++                });
++            }
++        }
++
++        public void panel_hover (string action) {
++            if (action == "enter") {
++                hover_mode = true;
++                over_bell = true;
++                set_visibility (true);
++            } else if (hover_mode && action == "leave") {
++                over_bell = false;
++            } else if (hover_mode && action == "close") {
++                set_visibility (false);
++            }
++            update_hover ();
++        }
++
+         public ControlCenter () {
+             Object (css_name: "blankwindow");
+
+@@ -36,6 +69,18 @@
+                 GtkLayerShell.set_namespace (this, "swaync-control-center");
+                 set_anchor ();
+             }
++
++            var motion = new Gtk.EventControllerMotion ();
++            motion.set_propagation_phase (Gtk.PropagationPhase.CAPTURE);
++            window.add_controller (motion);
++            motion.enter.connect ((x, y) => {
++                over_panel = true;
++                update_hover ();
++            });
++            motion.leave.connect (() => {
++                over_panel = false;
++                update_hover ();
++            });
+
+             this.map.connect (() => {
+                 set_anchor ();
+@@ -245,7 +290,7 @@
+                 int exclusive_zone = ConfigModel.instance.control_center_exclusive_zone ? 0 : 100;
+                 GtkLayerShell.set_exclusive_zone (this, exclusive_zone);
+                 // Grabs the keyboard input until closed
+-                bool keyboard_shortcuts = ConfigModel.instance.keyboard_shortcuts;
++                bool keyboard_shortcuts = !hover_mode && ConfigModel.instance.keyboard_shortcuts;
+                 var mode = keyboard_shortcuts ?
+                     GtkLayerShell.KeyboardMode.EXCLUSIVE :
+                     GtkLayerShell.KeyboardMode.NONE;
+@@ -373,13 +418,22 @@
+         }
+
+         public void set_visibility (bool visibility) {
++            bool closing_hover = hover_mode && !visibility;
++            if (!visibility) {
++                hover_mode = over_panel = over_bell = false;
++                update_hover ();
++            }
+             if (this.visible == visibility) {
+                 return;
+             }
+             // Destroy the wl_surface to get a new "enter-monitor" signal and
+             // fixes issues where keyboard shortcuts stop working after clearing
+             // all notifications.
+-            ((Gtk.Widget) this).unrealize ();
++            // During pointer dispatch GTK still needs the old surface.
++            // A fresh one is created on the next open.
++            if (!closing_hover) {
++                ((Gtk.Widget) this).unrealize ();
++            }
+
+             this.set_visible (visibility);
+
+--- a/src/swayncDaemon/swayncDaemon.vala
++++ b/src/swayncDaemon/swayncDaemon.vala
+@@ -112,6 +112,10 @@
+             return noti_daemon.n_notifications;
+         }
+
++        public void panel_hover (string action) throws DBusError, IOError {
++            control_center.panel_hover (action);
++        }
++
+         /** Toggles the visibility of the Control Center */
+         public void toggle_visibility () throws DBusError, IOError {
+             if (control_center.toggle_visibility ()) {

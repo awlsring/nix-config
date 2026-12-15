@@ -10,6 +10,6 @@ in pkgs.stdenvNoCC.mkDerivation {
     mkdir -p "$out/bin"
     makeWrapper ${python}/bin/python3 "$out/bin/waybar-panel" \
       --add-flags ${./panel.py} --add-flags ${./panel.css} \
-      --prefix PATH : "${pkgs.overskride}/bin"
+      --prefix PATH : "${pkgs.overskride}/bin:${pkgs.tailscale}/bin"
   '';
 }
