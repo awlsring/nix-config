@@ -101,6 +101,8 @@ in {
   services.fprintd.tod.enable = lib.mkForce false;
   # Hyprlock talks to fprintd directly while PAM handles passwords.
   security.pam.services.hyprlock.fprintAuth = false;
+  # The desktop app requires the NixOS setgid wrapper for CLI integration.
+  programs._1password.enable = true;
   programs._1password-gui = {
     enable = true;
     polkitPolicyOwners = [username];

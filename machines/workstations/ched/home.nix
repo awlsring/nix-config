@@ -19,7 +19,7 @@ in {
   imports = [linuxModules.home ./waybar.nix];
 
   dev.email = "contact@matthewrawlings.com";
-  dev.pkgs = [pkgs.codex-bin pkgs.openssl.bin];
+  dev.pkgs = [pkgs.codex-bin pkgs.doppler pkgs.openssl.bin];
   home.packages =
     (import ../../../pkgs/ai-desktop.nix {inherit pkgs;})
     ++ [
@@ -58,6 +58,8 @@ in {
     * { font-family: "Inter", "Symbols Nerd Font Mono"; }
   '';
   wayland.windowManager.hyprland.settings.plugin.hyprbars.bar_text_font = "Inter Medium";
+  # Route pointer events to the hovered window while retaining click-to-focus.
+  wayland.windowManager.hyprland.settings.input.follow_mouse = lib.mkForce 2;
   wayland.windowManager.hyprland.settings.input.touchpad = {
     natural_scroll = lib.mkForce false;
     scroll_factor = 0.8;
