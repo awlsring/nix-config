@@ -1,4 +1,4 @@
-{lib, osConfig, ...}: let
+{lib, osConfig, pkgs, ...}: let
   drawer = leftToRight: modules: {
     inherit modules;
     orientation = "horizontal";
@@ -9,6 +9,33 @@
     };
   };
 in {
+  services.network-manager-applet.enable = true;
+  xsession.preferStatusNotifierItems = true;
+  # UWSM also reads the package's XDG autostart entry. Let systemd own the applet.
+  xdg.configFile."autostart/nm-applet.desktop".text = ''
+    [Desktop Entry]
+    Type=Application
+    Name=NetworkManager Applet
+    Hidden=true
+  '';
+
+  # Keep the picker accessible even when the applet's tray drawer is closed.
+  xdg.configFile."networkmanager-dmenu/config.ini".text = ''
+    [dmenu]
+    dmenu_command = ${lib.getExe pkgs.fuzzel} --anchor=top-right --x-margin=12 --y-margin=6 --width=42 --lines=12 --minimal-lines --line-height=32 --horizontal-pad=14 --vertical-pad=10 --inner-pad=6 --background-color=181825ff --text-color=cdd6f4ff --prompt-color=89b4faff --selection-color=313244ff --selection-text-color=cdd6f4ff --border-color=45475aff --border-radius=10
+    active_chars = ✓
+    compact = True
+    format = {name}  {sec}  {bars}
+
+    [dmenu_passphrase]
+    obscure = True
+
+    [editor]
+    terminal = ghostty
+    gui_if_available = True
+    gui = nm-connection-editor
+  '';
+
   programs.waybar.settings.mainBar = {
     height = lib.mkForce 32;
     fixed-center = true;
@@ -72,6 +99,8 @@ in {
       tooltip-format-muted = "Muted · {volume}%";
     };
     network = {
+      on-click = lib.mkForce (lib.getExe pkgs.networkmanager_dmenu);
+      on-click-right = lib.mkForce "nm-connection-editor";
       format-wifi = lib.mkForce "";
       format-ethernet = lib.mkForce "󰀂";
       format-linked = lib.mkForce "󰖪";
