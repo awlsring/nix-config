@@ -1,4 +1,12 @@
 {lib, osConfig, pkgs, ...}: let
+  picker = "${lib.getExe pkgs.fuzzel} --anchor=top-right --x-margin=12 --y-margin=6 --width=42 --lines=12 --minimal-lines --line-height=32 --horizontal-pad=14 --vertical-pad=10 --inner-pad=6 --background-color=181825ff --text-color=cdd6f4ff --prompt-color=89b4faff --selection-color=313244ff --selection-text-color=cdd6f4ff --border-color=45475aff --border-radius=10";
+  bluetoothMenu = pkgs.writeShellApplication {
+    name = "waybar-bluetooth";
+    runtimeInputs = [pkgs.bluez pkgs.coreutils pkgs.libnotify pkgs.overskride];
+    text = ''
+      pick() { ${picker} --dmenu --index --prompt="Bluetooth  "; }
+    '' + builtins.readFile ./bluetooth-menu.sh;
+  };
   drawer = leftToRight: modules: {
     inherit modules;
     orientation = "horizontal";
@@ -9,6 +17,8 @@
     };
   };
 in {
+  imports = [(import ./airpods.nix {inherit picker;})];
+
   services.network-manager-applet.enable = true;
   xsession.preferStatusNotifierItems = true;
   # UWSM also reads the package's XDG autostart entry. Let systemd own the applet.
@@ -22,7 +32,7 @@ in {
   # Keep the picker accessible even when the applet's tray drawer is closed.
   xdg.configFile."networkmanager-dmenu/config.ini".text = ''
     [dmenu]
-    dmenu_command = ${lib.getExe pkgs.fuzzel} --anchor=top-right --x-margin=12 --y-margin=6 --width=42 --lines=12 --minimal-lines --line-height=32 --horizontal-pad=14 --vertical-pad=10 --inner-pad=6 --background-color=181825ff --text-color=cdd6f4ff --prompt-color=89b4faff --selection-color=313244ff --selection-text-color=cdd6f4ff --border-color=45475aff --border-radius=10
+    dmenu_command = ${picker}
     active_chars = ✓
     compact = True
     format = {name}  {sec}  {bars}
@@ -48,7 +58,7 @@ in {
     modules-right = lib.mkForce (
       ["group/background"]
       ++ lib.optional osConfig.services.tailscale.enable "custom/tailscale"
-      ++ ["custom/notifications" "pulseaudio" "network" "battery"]
+      ++ ["custom/notifications" "pulseaudio" "custom/airpods" "bluetooth" "network" "battery"]
     );
 
     "hyprland/window" = {
@@ -98,6 +108,19 @@ in {
       tooltip-format = "{desc} · {volume}%";
       tooltip-format-muted = "Muted · {volume}%";
     };
+    bluetooth = {
+      format = "";
+      format-off = "󰂲";
+      format-disabled = "󰂲";
+      format-no-controller = "󰂲";
+      format-connected = "󰂱";
+      tooltip-format = "Bluetooth · {status}\nClick for devices · Right-click for settings";
+      tooltip-format-connected = "Bluetooth · {num_connections} connected\n{device_enumerate}";
+      tooltip-format-enumerate-connected = "{device_alias}";
+      tooltip-format-enumerate-connected-battery = "{device_alias} · {device_battery_percentage}%";
+      on-click = lib.getExe bluetoothMenu;
+      on-click-right = "${pkgs.overskride}/bin/overskride";
+    };
     network = {
       on-click = lib.mkForce (lib.getExe pkgs.networkmanager_dmenu);
       on-click-right = lib.mkForce "nm-connection-editor";
@@ -137,7 +160,7 @@ in {
       color: #d1d5ff;
     }
     #window { margin: 0 4px 0 11px; font-size: 14px; }
-    #custom-stats, #custom-tray-toggle, #custom-notifications, #network, #pulseaudio {
+    #custom-stats, #custom-tray-toggle, #custom-notifications, #bluetooth, #network, #pulseaudio {
       font-size: 16px;
       color: #cdd6f4;
       margin: 0;
@@ -164,8 +187,10 @@ in {
       padding: 0 15px 0 14px;
       border-left: 1px solid #404054;
     }
+    #bluetooth.off, #bluetooth.disabled { color: #a6adc8; }
+    #bluetooth.connected { color: #89b4fa; }
     #battery.warning:not(.charging), #network.disconnected { color: #f38ba8; }
     #custom-stats:hover, #custom-tray-toggle:hover, #custom-notifications:hover,
-    #network:hover, #pulseaudio:hover { color: #89b4fa; }
+    #bluetooth:hover, #network:hover, #pulseaudio:hover { color: #89b4fa; }
   '';
 }
