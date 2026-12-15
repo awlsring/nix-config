@@ -19,7 +19,7 @@ in {
   imports = [linuxModules.home ./waybar.nix];
 
   dev.email = "contact@matthewrawlings.com";
-  dev.pkgs = [pkgs.codex-bin];
+  dev.pkgs = [pkgs.codex-bin pkgs.openssl.bin];
   home.packages =
     (import ../../../pkgs/ai-desktop.nix {inherit pkgs;})
     ++ [
