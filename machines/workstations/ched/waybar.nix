@@ -1,6 +1,7 @@
 {lib, osConfig, pkgs, ...}: let
   picker = import ../../../modules/home/linux/hyprland/picker.nix {inherit pkgs lib;};
-  barHeight = 36;
+  design = import ./design.nix {inherit lib;};
+  inherit (design) barHeight;
   panel = import ./panel.nix {inherit pkgs;};
   status = mode: "${panel}/bin/panel-status ${mode}";
   popup = mode: {
@@ -27,8 +28,23 @@
 in {
   imports = [(import ./airpods.nix {inherit panel;})];
 
+  systemd.user.services.ched-activity = {
+    Unit = {
+      Description = "Transient activity indicator";
+      PartOf = ["graphical-session.target"];
+      ConditionEnvironment = "WAYLAND_DISPLAY";
+    };
+    Service = {
+      ExecStart = "${panel}/bin/ched-activity";
+      Restart = "on-failure";
+      RestartSec = 3;
+    };
+    Install.WantedBy = ["graphical-session.target"];
+  };
+
   # Keep a dismissed popup from fading over the next one.
   wayland.windowManager.hyprland.settings.layerrule = [
+    "match:namespace ^ched-activity$, no_anim on"
     "match:namespace ^waybar-panel$, no_anim on"
     "match:namespace ^swaync-control-center$, no_anim on"
     "match:namespace ^swaync-control-center$, dim_around off"
@@ -203,13 +219,13 @@ in {
     };
   };
 
-  programs.waybar.style = lib.mkAfter ''
+  programs.waybar.style = lib.mkAfter (design.css ''
     * {
-      font-family: "Inter", "Symbols Nerd Font Mono";
+      font-family: "@font@", "@icons@";
       font-weight: 600;
       opacity: 1;
     }
-    window#waybar { background: #141724; color: #e8ecfb; border-bottom: 1px solid #292e40; }
+    window#waybar { background: #@base@; color: #@text@; border-bottom: 1px solid #292e40; }
     #custom-launcher {
       padding: 0 14px;
       border-right: 1px solid #353b51;
@@ -239,11 +255,11 @@ in {
       font-size: 16px;
       color: #cdd6f4;
     }
-    #custom-weather { font-size: 14px; color: #a5c3ff; margin-right: 5px; }
-    #custom-control.awake, #custom-playing { color: #99dece; }
+    #custom-weather { font-size: 14px; color: #@blue@; margin-right: 5px; }
+    #custom-control.awake, #custom-playing { color: #@mint@; }
     #custom-weather.stale { color: #939db9; }
     #custom-playing:hover, #custom-weather:hover, #custom-control:hover { background-color: #2b3854; }
-    #clock { font-size: 14px; color: #e8ecfb; padding: 0; }
+    #clock { font-size: 14px; color: #@text@; padding: 0; }
     #tray { margin: 0; padding: 0 5px; }
     #custom-tailscale {
       background-size: 15px 15px;
@@ -259,11 +275,11 @@ in {
       border-left: 1px solid #353b51;
     }
     tooltip {
-      background: #191c29;
-      border: 1px solid #393e54;
-      border-radius: 12px;
+      background: #@surface@;
+      border: 1px solid #@line@;
+      border-radius: @smallRadius@px;
     }
-    tooltip label { font-size: 13px; padding: 8px 10px; color: #e8ecfb; font-weight: 500; }
+    tooltip label { font-size: 13px; padding: 8px 10px; color: #@text@; font-weight: 500; }
     #custom-notifications, #bluetooth, #network, #pulseaudio, #custom-airpods {
       margin: 4px 0;
       border-radius: 9px;
@@ -275,11 +291,11 @@ in {
     }
     #custom-stats, #custom-tray-toggle { color: #939db9; }
     #battery:hover { background-color: #2b3854; border-radius: 0 9px 9px 0; }
-    #battery.charging { color: #99dece; }
+    #battery.charging { color: #@mint@; }
     #bluetooth.off, #bluetooth.disabled { color: #a6adc8; }
     #bluetooth.connected { color: #89b4fa; }
     #battery.warning:not(.charging), #network.disconnected { color: #f38ba8; }
     #custom-stats:hover, #custom-tray-toggle:hover, #custom-notifications:hover,
     #bluetooth:hover, #network:hover, #pulseaudio:hover { color: #89b4fa; }
-  '';
+  '');
 }

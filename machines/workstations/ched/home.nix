@@ -6,6 +6,7 @@
   wallpaper,
   ...
 }: let
+  design = import ./design.nix {inherit lib;};
   fastmailIcon = pkgs.fetchurl {
     url = "https://app.fastmail.com/static/favicons/FM-App-Icon-512.png";
     hash = "sha256-RfU3lzJdgjWFhcsWTiVPpNs96Zb/eKGx32UQ0bNH0U8=";
@@ -16,7 +17,7 @@
       --app=https://app.fastmail.com/
   '';
 in {
-  imports = [linuxModules.home ./waybar.nix];
+  imports = [linuxModules.home ./waybar.nix ./appearance.nix];
 
   dev.email = "contact@matthewrawlings.com";
   dev.pkgs = [pkgs.codex-bin pkgs.doppler pkgs.openssl.bin];
@@ -45,13 +46,13 @@ in {
     enable = true;
     font = {
       package = pkgs.inter;
-      name = "Inter";
+      name = design.font;
       size = 11;
     };
   };
   dconf.settings."org/gnome/desktop/interface" = {
     color-scheme = "prefer-dark";
-    font-name = "Inter 11";
+    font-name = "${design.font} 11";
     monospace-font-name = "JetBrains Mono 11";
   };
   services.swaync.package = pkgs.swaynotificationcenter.overrideAttrs (old: {
@@ -72,9 +73,9 @@ in {
   };
   services.swaync.style = ''
     @import url("file://${pkgs.swaynotificationcenter}/etc/xdg/swaync/style.css");
-    ${builtins.readFile ./notifications.css}
+    ${design.css (builtins.readFile ./notifications.css)}
   '';
-  wayland.windowManager.hyprland.settings.plugin.hyprbars.bar_text_font = "Inter Medium";
+  wayland.windowManager.hyprland.settings.plugin.hyprbars.bar_text_font = "${design.font} Medium";
   # Route pointer events to the hovered window while retaining click-to-focus.
   wayland.windowManager.hyprland.settings.input.follow_mouse = lib.mkForce 2;
   wayland.windowManager.hyprland.settings.input.touchpad = {

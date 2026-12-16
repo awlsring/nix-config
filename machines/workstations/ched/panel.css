@@ -1,35 +1,35 @@
 * {
-  font-family: Inter, "Symbols Nerd Font Mono";
+  font-family: @font@, "@icons@";
   font-size: 14px;
-  color: #e8ecfb;
+  color: #@text@;
   text-shadow: none;
   -gtk-icon-shadow: none;
 }
 window, viewport, scrolledwindow { background: transparent; border: 0; }
 #panel {
-  background: #191c29;
-  border: 1px solid #393e54;
-  border-radius: 20px;
+  background: #@surface@;
+  border: 1px solid #@line@;
+  border-radius: @radius@px;
   padding: 18px;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.24);
+  box-shadow: 0 @gap@px @shadow@px rgba(0,0,0,0.24);
 }
 #title { font-size: 19px; font-weight: 700; }
-#subtitle, #note { font-size: 13px; color: #abb4cd; }
+#subtitle, #note { font-size: 13px; color: #@muted@; }
 #note { padding: 8px 4px; }
-#warning { font-size: 13px; color: #ffb4a5; }
-#section { color: #abb4cd; font-size: 12px; font-weight: 600; padding: 6px 3px 0; }
-#hero { background: #a5c3ff; color: #182946; border-radius: 14px; font-size: 22px; }
+#warning { font-size: 13px; color: #@coral@; }
+#section { color: #@muted@; font-size: 12px; font-weight: 600; padding: 6px 3px 0; }
+#hero { background: #@blue@; color: #182946; border-radius: 14px; font-size: 22px; }
 button, #meter {
   min-height: 0;
   padding: 12px;
-  background: #242939;
+  background: #@raised@;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: @smallRadius@px;
   box-shadow: none;
   outline: none;
-  transition: background 140ms;
+  transition: background @motion@ms;
 }
-button:hover { background: #30374c; }
+button:hover { background: #@hover@; }
 button:focus { border-color: #96baff; }
 button:disabled { opacity: 0.65; }
 button#footer { background: transparent; padding: 9px 4px 0; border-radius: 0; border-top: 1px solid #34394d; }
@@ -38,22 +38,22 @@ button#footer { background: transparent; padding: 9px 4px 0; border-radius: 0; b
 #glyph { color: #adbeef; font-size: 19px; }
 #action { color: #adc9ff; font-weight: 600; font-size: 13px; }
 #active { background: #263652; }
-#active #glyph, #active #action { color: #99dece; }
+#active #glyph, #active #action { color: #@mint@; }
 #meter { padding: 12px 7px; }
 #percent { font-size: 17px; font-weight: 600; }
 progressbar trough, progressbar progress { min-height: 4px; border: 0; border-radius: 4px; }
-progressbar trough { background: #393e54; min-width: 60px; }
-progressbar progress { background: #99dece; }
-progressbar#low progress, progressbar#charge-low progress { background: #f9b780; }
+progressbar trough { background: #@line@; min-width: 60px; }
+progressbar progress { background: #@mint@; }
+progressbar#low progress, progressbar#charge-low progress { background: #@amber@; }
 switch { background: #414961; border-radius: 16px; border: 0; box-shadow: none; }
 switch:checked { background: #91baff; }
 switch slider { min-width: 18px; min-height: 18px; margin: 3px; border: 0; border-radius: 50%; background: #fff; }
 button#more { padding: 8px; background: transparent; }
-button#more label { color: #a5c3ff; font-size: 13px; }
-button#more:hover { background: #242939; }
+button#more label { color: #@blue@; font-size: 13px; }
+button#more:hover { background: #@raised@; }
 scale { padding: 8px 6px; }
 scale trough, scale highlight { min-height: 7px; border: 0; border-radius: 5px; }
-scale trough { background: #393e54; }
+scale trough { background: #@line@; }
 scale highlight { background: #91baff; }
 scale slider {
   min-width: 17px;
@@ -61,23 +61,41 @@ scale slider {
   margin: -5px;
   border: 0;
   border-radius: 50%;
-  background: #e8ecfb;
+  background: #@text@;
   box-shadow: 0 1px 4px rgba(0,0,0,0.25);
 }
 #charge { font-size: 24px; font-weight: 700; }
 #charge-bar, #charge-low { margin-top: 3px; }
 #charge-bar trough, #charge-bar progress, #charge-low trough, #charge-low progress { min-height: 8px; }
 box#footer { border-top: 1px solid #34394d; padding: 12px 3px 0; }
-box#footer label { color: #abb4cd; }
+box#footer label { color: #@muted@; }
 #heading { font-size: 16px; font-weight: 700; }
 #date, #other, #today { min-height: 31px; }
 #other { color: #727e98; }
-#today { border-radius: 10px; background: #a5c3ff; color: #19243c; font-weight: 700; }
+#today { border-radius: 10px; background: #@blue@; color: #19243c; font-weight: 700; }
 button#compact { padding: 8px 12px; }
 button#compact { min-width: 15px; }
 button#compact:hover { background: #334461; }
 #usage trough, #usage progress { min-height: 7px; }
-#usage progress { background: #99dece; }
-entry { background: #242939; border: 1px solid #393e54; border-radius: 10px; padding: 8px; }
+#usage progress { background: #@mint@; }
+entry { background: #@raised@; border: 1px solid #@line@; border-radius: 10px; padding: 8px; }
 entry:focus { border-color: #91baff; }
-#album { background: #263652; color: #a5c3ff; font-size: 35px; border-radius: 14px; }
+#album { background: #263652; color: #@blue@; font-size: 35px; border-radius: 14px; }
+
+#activity {
+  background: #@surface@;
+  border: 1px solid #@line@;
+  border-radius: 30px;
+  padding: 9px 22px 9px 17px;
+  min-width: 184px;
+}
+#activity-title { font-weight: 600; }
+#activity-detail { color: #@muted@; font-size: 12px; }
+#activity-mint, #activity-blue, #activity-coral {
+  font-family: "@icons@";
+  font-size: 19px;
+  min-width: 26px;
+}
+#activity-mint { color: #@mint@; }
+#activity-blue { color: #@blue@; }
+#activity-coral { color: #@coral@; }

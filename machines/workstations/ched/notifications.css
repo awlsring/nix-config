@@ -1,31 +1,31 @@
 :root {
-  --cc-bg: #191c29;
+  --cc-bg: #@surface@;
   --noti-bg: 36, 41, 57;
   --noti-bg-alpha: 1;
   --noti-bg-darker: #1d2130;
-  --noti-bg-hover: #30374c;
+  --noti-bg-hover: #@hover@;
   --noti-bg-focus: #2b3854;
-  --noti-border-color: #393e54;
-  --noti-close-bg: #393e54;
+  --noti-border-color: #@line@;
+  --noti-close-bg: #@line@;
   --noti-close-bg-hover: #535f7b;
-  --text-color: #e8ecfb;
-  --text-color-disabled: #abb4cd;
-  --bg-selected: #a5c3ff;
+  --text-color: #@text@;
+  --text-color-disabled: #@muted@;
+  --bg-selected: #@blue@;
   --border-radius: 14px;
   --font-size-body: 14px;
   --font-size-summary: 15px;
 }
-* { font-family: Inter, "Symbols Nerd Font Mono"; }
+* { font-family: @font@, "@icons@"; }
 .control-center {
-  border: 1px solid #393e54;
-  border-radius: 20px;
+  border: 1px solid #@line@;
+  border-radius: @radius@px;
   padding: 12px;
 }
 .widget-buttons-grid flowboxchild > button, .widget-title > button {
   background: #282e41;
   color: #c7daff;
   border: none;
-  border-radius: 12px;
+  border-radius: @smallRadius@px;
   font-weight: 600;
   font-size: 13px;
   padding: 10px;

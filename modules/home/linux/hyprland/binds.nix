@@ -1,4 +1,6 @@
-{ config, lib, ... }:
+{ config, lib, ... }: let
+  hudFlags = lib.optionalString config.frameworkDesktop.enable " -d";
+in
 {
   wayland.windowManager.hyprland.settings = {
     binds = {
@@ -103,8 +105,8 @@
       "$mainMod ALT, l, moveactive, 80 0"
 
       # media and volume controls
-      ", XF86AudioMute, exec, volumectl toggle-mute"
-      ", XF86AudioMicMute, exec, volumectl -m toggle-mute"
+      ", XF86AudioMute, exec, volumectl${hudFlags} toggle-mute"
+      ", XF86AudioMicMute, exec, volumectl${hudFlags} -m toggle-mute"
       ",XF86AudioPlay,exec, playerctl play-pause"
       ",XF86AudioNext,exec, playerctl next"
       ",XF86AudioPrev,exec, playerctl previous"
@@ -122,15 +124,15 @@
     ];
 
     bindel = [
-      ", XF86AudioRaiseVolume, exec, volumectl up"
-      ", XF86AudioLowerVolume, exec, volumectl down"
+      ", XF86AudioRaiseVolume, exec, volumectl${hudFlags} up"
+      ", XF86AudioLowerVolume, exec, volumectl${hudFlags} down"
     ] ++ lib.optionals config.frameworkDesktop.enable [
-      ", XF86MonBrightnessUp, exec, lightctl up"
-      ", XF86MonBrightnessDown, exec, lightctl down"
-      ", XF86KbdBrightnessUp, exec, lightctl -D framework_laptop::kbd_backlight up 20%"
-      ", XF86KbdBrightnessDown, exec, lightctl -D framework_laptop::kbd_backlight down 20%"
-      "$mainMod, F7, exec, lightctl -D framework_laptop::kbd_backlight down 20%"
-      "$mainMod, F8, exec, lightctl -D framework_laptop::kbd_backlight up 20%"
+      ", XF86MonBrightnessUp, exec, lightctl${hudFlags} up"
+      ", XF86MonBrightnessDown, exec, lightctl${hudFlags} down"
+      ", XF86KbdBrightnessUp, exec, lightctl${hudFlags} -D framework_laptop::kbd_backlight up 20%"
+      ", XF86KbdBrightnessDown, exec, lightctl${hudFlags} -D framework_laptop::kbd_backlight down 20%"
+      "$mainMod, F7, exec, lightctl${hudFlags} -D framework_laptop::kbd_backlight down 20%"
+      "$mainMod, F8, exec, lightctl${hudFlags} -D framework_laptop::kbd_backlight up 20%"
     ];
 
     # mouse binding
