@@ -5,6 +5,7 @@
     ps.pygobject3 ps.pulsectl ps.psutil ps.inotify-simple ps.icalendar ps.recurring-ical-events
   ]);
   tools = with pkgs; [
+    (import ../../../pkgs/librepods.nix {inherit pkgs;})
     overskride tailscale brightnessctl systemd coreutils playerctl pipewire
     nwg-displays mission-center gnome-calendar curl psmisc
   ];

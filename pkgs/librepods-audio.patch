@@ -1,0 +1,140 @@
+--- a/BluetoothMonitor.cpp
++++ b/BluetoothMonitor.cpp
+@@ -107,7 +107,7 @@
+                 {
+                     QString macAddress = deviceProps["Address"].toString();
+                     QString deviceName = deviceProps["Name"].toString();
+-                    emit deviceConnected(macAddress, deviceName);
++                    emit deviceConnected(macAddress, deviceName, objPath.path());
+                     LOG_DEBUG("Found already connected AirPods: " << macAddress << " Name: " << deviceName);
+                     deviceFound = true;
+                 }
+@@ -149,7 +149,7 @@
+
+         if (connected)
+         {
+-            emit deviceConnected(macAddress, deviceName);
++            emit deviceConnected(macAddress, deviceName, path);
+             LOG_DEBUG("AirPods device connected:" << macAddress << " Name:" << deviceName);
+         }
+         else
+--- a/BluetoothMonitor.h
++++ b/BluetoothMonitor.h
+@@ -18,7 +18,7 @@
+     bool checkAlreadyConnectedDevices();
+
+ signals:
+-    void deviceConnected(const QString &macAddress, const QString &deviceName);
++    void deviceConnected(const QString &macAddress, const QString &deviceName, const QString &path);
+     void deviceDisconnected(const QString &macAddress, const QString &deviceName);
+
+ private slots:
+--- a/main.cpp
++++ b/main.cpp
+@@ -486,23 +486,28 @@
+         writePacketToSocket(AirPodsPackets::Connection::HANDSHAKE, "Handshake packet written: ");
+     }
+
+-    void bluezDeviceConnected(const QString &address, const QString &name)
++    void bluezDeviceConnected(const QString &address, const QString &name, const QString &path)
+     {
+         QBluetoothDeviceInfo device(QBluetoothAddress(address), name, 0);
+         connectToDevice(device);
+
+-        // After system reboot, AirPods might be connected but A2DP profile not active
+-        // Attempt to activate A2DP profile after a delay to ensure connection is established
+-        QTimer::singleShot(2000, this, [this, address]()
+-        {
+-            if (!address.isEmpty())
+-            {
+-                QString formattedAddress = address;
+-                formattedAddress = formattedAddress.replace(":", "_");
+-                mediaController->setConnectedDeviceMacAddress(formattedAddress);
++        // The AirPods control channel can arrive before BlueZ connects stereo.
++        // Give normal profile negotiation a chance, then repair only that device.
++        QTimer::singleShot(2000, this, [this, address, path]() {
++            QDBusInterface device("org.bluez", path, "org.bluez.Device1", QDBusConnection::systemBus());
++            if (!device.property("Connected").toBool()) return;
++            const auto card = QString(address).replace(":", "_");
++            mediaController->setConnectedDeviceMacAddress(card);
++            if (mediaController->hasAudioCard()) {
+                 mediaController->activateA2dpProfile();
+-                LOG_INFO("A2DP profile activation attempted for newly connected device");
++                return;
+             }
++            device.asyncCall("ConnectProfile", QStringLiteral("0000110b-0000-1000-8000-00805f9b34fb"));
++            QTimer::singleShot(4000, this, [this, address, card]() {
++                if (!socket || socket->peerAddress() != QBluetoothAddress(address)) return;
++                mediaController->setConnectedDeviceMacAddress(card);
++                mediaController->activateA2dpProfile();
++            });
+         });
+     }
+
+@@ -664,7 +669,6 @@
+
+     void parseData(const QByteArray &data)
+     {
+-        LOG_DEBUG("Received: " << data.toHex());
+
+         if (data.startsWith(AirPodsPackets::Parse::HANDSHAKE_ACK))
+         {
+@@ -684,9 +688,6 @@
+         else if (data.startsWith(AirPodsPackets::MagicPairing::MAGIC_CLOUD_KEYS_HEADER))
+         {
+             auto keys = AirPodsPackets::MagicPairing::parseMagicCloudKeysPacket(data);
+-            LOG_INFO("Received Magic Cloud Keys:");
+-            LOG_INFO("MagicAccIRK: " << keys.magicAccIRK.toHex());
+-            LOG_INFO("MagicAccEncKey: " << keys.magicAccEncKey.toHex());
+
+             // Store the keys
+             m_deviceInfo->setMagicAccIRK(keys.magicAccIRK);
+@@ -758,7 +759,6 @@
+         }
+         else
+         {
+-            LOG_DEBUG("Unrecognized packet format: " << data.toHex());
+         }
+     }
+
+--- a/media/mediacontroller.h
++++ b/media/mediacontroller.h
+@@ -35,6 +35,7 @@
+   void followMediaChanges();
+   bool isActiveOutputDeviceAirPods();
+   void handleConversationalAwareness(const QByteArray &data);
++  bool hasAudioCard() const { return !m_deviceOutputName.isEmpty(); }
+   void activateA2dpProfile();
+   void removeAudioOutputDevice();
+   void setConnectedDeviceMacAddress(const QString &macAddress);
+--- a/media/mediacontroller.cpp
++++ b/media/mediacontroller.cpp
+@@ -197,24 +197,10 @@
+ }
+
+ void MediaController::activateA2dpProfile() {
+-  if (connectedDeviceMacAddress.isEmpty() || m_deviceOutputName.isEmpty()) {
+-    LOG_WARN("Connected device MAC address or output name is empty, cannot activate A2DP profile");
+-    return;
+-  }
+-
+-  if (!isA2dpProfileAvailable()) {
+-    LOG_WARN("A2DP profile not available, attempting to restart WirePlumber");
+-    if (restartWirePlumber()) {
+-      m_deviceOutputName = getAudioDeviceName();
+-      if (!isA2dpProfileAvailable()) {
+-        LOG_ERROR("A2DP profile still not available after WirePlumber restart");
+-        return;
+-      }
+-    } else {
+-      LOG_ERROR("Could not restart WirePlumber, A2DP profile unavailable");
+-      return;
+-    }
+-  }
++  if (connectedDeviceMacAddress.isEmpty()) return;
++  if (m_deviceOutputName.isEmpty()) m_deviceOutputName = getAudioDeviceName();
++  // Never restart the entire audio session for one missing Bluetooth profile.
++  if (!isA2dpProfileAvailable()) return;
+
+   QString preferredProfile = getPreferredA2dpProfile();
+   if (preferredProfile.isEmpty()) {

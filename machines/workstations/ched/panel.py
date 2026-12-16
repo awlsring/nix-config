@@ -537,47 +537,67 @@ class AirPods(Panel):
 
     def __init__(self):
         super().__init__("AirPods", "󱡏", "airpods-settings")
-        self.device = Gio.DBusProxy.new_for_bus_sync(
-            Gio.BusType.SESSION, Gio.DBusProxyFlags.NONE, None, "org.costa.AirPods",
-            "/org/costa/AirPods", "org.costa.AirPods", None)
         self.previous = None
-        self.device.connect("g-properties-changed", self.refresh)
+        self.pending = False
         self.refresh()
+        GLib.timeout_add(1200, self.refresh)
+
+    def request(self, command, done):
+        def finish(proc, result):
+            try:
+                _, output, _ = proc.communicate_utf8_finish(result)
+                done(output if proc.get_successful() else None)
+            except GLib.Error:
+                done(None)
+
+        flags = Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE
+        proc = Gio.Subprocess.new(["librepods-ctl", command], flags)
+        proc.communicate_utf8_async(None, None, finish)
 
     def change(self, mode):
-        def done(error):
+        def done(reply):
             self.body.set_sensitive(True)
-            self.warn("Couldn’t switch listening mode." if error else "")
-        self.body.set_sensitive(False)
-        call(self.device, "SetAncMode", done, GLib.Variant("(s)", (mode,)))
+            self.warn("" if reply else "Couldn’t switch listening mode.")
+            self.refresh()
 
-    def refresh(self, *_):
-        # Ignore unrelated sensor updates so a pointer press keeps its target.
-        snapshot = [prop(self.device, name) for name in (
-            "Connected", "AncMode", "BatteryLeft", "BatteryRight", "BatteryCase",
-            "ChargingLeft", "ChargingRight", "ChargingCase")]
+        self.body.set_sensitive(False)
+        self.request("noise:" + ("anc" if mode == "noise" else mode), done)
+
+    def refresh(self):
+        if not self.pending:
+            self.pending = True
+            self.request("status", self.render)
+        return True
+
+    def render(self, reply):
+        self.pending = False
+        try:
+            snapshot = json.loads(reply or "{}")
+        except ValueError:
+            snapshot = {}
+        # Avoid replacing buttons under the pointer when nothing changed.
         if snapshot == self.previous:
             return
         self.previous = snapshot
         for child in self.body.get_children():
             child.destroy()
-        if not prop(self.device, "Connected"):
+        if not snapshot.get("Connected"):
             self.subtitle.set_text("Disconnected")
             return
-        mode = prop(self.device, "AncMode")
+        mode = snapshot.get("AncMode")
         self.subtitle.set_text("Connected")
         levels = Gtk.Box(spacing=7, homogeneous=True)
         self.body.add(levels)
         for side in ("Left", "Right", "Case"):
             meter = stack(5)
             meter.set_name("meter")
-            value = prop(self.device, "Battery" + side, -1)
-            charging = prop(self.device, "Charging" + side)
+            value = snapshot.get("Battery" + side, -1)
+            charging = snapshot.get("Charging" + side)
             meter.add(label(side, "subtitle", 0.5))
             percent = f"{value}%" if 0 <= value <= 100 else "—"
             meter.add(label(percent + (" 󱐋" if charging else ""), "percent", 0.5))
             bar = Gtk.ProgressBar(fraction=max(0, min(value, 100)) / 100)
-            if value <= 15:
+            if 0 <= value <= 15:
                 bar.set_name("low")
             meter.add(bar)
             levels.pack_start(meter, True, True, 0)

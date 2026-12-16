@@ -102,7 +102,7 @@ in {
       separate-outputs = true;
       rewrite = {
         "^io[.]github[.]kaii_lb[.]Overskride$" = "Bluetooth";
-        "^airpods-app$" = "AirPods";
+        "^(me[.]kavishdevar[.])?librepods$" = "AirPods";
         "^nm-connection-editor$" = "Wi-Fi";
         "^pavucontrol$" = "Sound";
         "^firefox$" = "Firefox";

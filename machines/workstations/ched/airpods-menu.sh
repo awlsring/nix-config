@@ -1,4 +1,4 @@
-status=$(timeout 3 airpods-cli status --json 2>/dev/null) || status='{}'
+status=$(timeout 3 librepods-ctl status 2>/dev/null) || status='{}'
 if ! jq -e '.Connected == true' <<< "$status" >/dev/null; then
   echo '{"text":""}'
   exit 0

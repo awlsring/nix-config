@@ -3,65 +3,45 @@
   lib,
   ...
 }: let
-  inherit (import ../../../pkgs/airpods-helper.nix {inherit pkgs;}) app tools;
-  # Leave this file writable so changes in the settings window persist.
-  initConfig = pkgs.writeShellScript "airpods-init" ''
-    dir="''${XDG_CONFIG_HOME:-$HOME/.config}/airpods-helper"
-    if [[ ! -e "$dir/config.toml" ]]; then
-      ${pkgs.coreutils}/bin/mkdir -p "$dir"
-      set -C
-      printf '[ear_detection]\npause_media = true\nresume_media = true\n\n[mic]\nenabled = false\n' > "$dir/config.toml"
-    fi
-  '';
+  app = import ../../../pkgs/librepods.nix {inherit pkgs;};
   menu = pkgs.writeShellApplication {
     name = "waybar-airpods";
-    runtimeInputs = [tools pkgs.coreutils pkgs.jq];
+    runtimeInputs = [app pkgs.coreutils pkgs.jq];
     text = builtins.readFile ./airpods-menu.sh;
   };
   settings = pkgs.writeShellApplication {
     name = "airpods-settings";
-    runtimeInputs = [pkgs.hyprland pkgs.jq];
+    runtimeInputs = [app pkgs.hyprland pkgs.jq];
     text = ''
-      # Reuse the settings window when it is already open on another workspace.
-      window=$(hyprctl clients -j | jq -r 'first(.[] | select(.initialTitle == "AirPods Helper") | .address) // empty')
-      if [[ -n "$window" ]]; then
-        exec hyprctl dispatch focuswindow "address:$window"
+      if ! librepods-ctl settings; then
+        exec librepods
       fi
-      exec ${app}/bin/airpods-app
+      window=$(hyprctl clients -j | jq -r 'first(.[] | select(.initialTitle == "LibrePods") | .address) // empty')
+      if [[ -n "$window" ]]; then
+        hyprctl dispatch focuswindow "address:$window"
+      fi
     '';
   };
 in {
-  home.packages = [tools app settings];
-  systemd.user.services.airpods-daemon = {
+  home.packages = [app settings];
+  systemd.user.services.librepods = {
     Unit = {
-      Description = "AirPods Helper";
+      Description = "LibrePods AirPods controls";
       PartOf = ["graphical-session.target"];
       After = ["dbus.service" "pipewire.service"];
+      ConditionEnvironment = "WAYLAND_DISPLAY";
     };
     Service = {
-      Type = "dbus";
-      BusName = "org.costa.AirPods";
-      ExecStartPre = initConfig;
-      ExecStart = "${tools}/bin/airpods-daemon";
-      Environment = [
-        "PATH=${lib.makeBinPath [pkgs.pipewire pkgs.wireplumber pkgs.pulseaudio pkgs.coreutils]}"
-        "LD_LIBRARY_PATH=${lib.makeLibraryPath [pkgs.fdk_aac]}"
-      ];
+      ExecStart = "${app}/bin/librepods --hide";
       NoNewPrivileges = true;
+      UMask = "0077";
       Restart = "on-failure";
       RestartSec = 5;
     };
     Install.WantedBy = ["graphical-session.target"];
   };
-
-  xdg.desktopEntries.airpods-helper = {
-    name = "AirPods Helper";
-    exec = lib.getExe settings;
-    icon = "airpods-helper";
-    categories = ["AudioVideo" "Audio" "Settings"];
-  };
   wayland.windowManager.hyprland.settings.windowrule = [
-    "match:initial_title ^AirPods Helper$, float on, center on"
+    "match:initial_title ^LibrePods$, float on, center on"
   ];
 
   programs.waybar.settings.mainBar."custom/airpods" = {
