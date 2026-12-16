@@ -19,6 +19,10 @@
 in {
   imports = [linuxModules.home ./waybar.nix ./appearance.nix];
 
+  workspaceOverview.package = pkgs.writeShellScriptBin "workspace-overview" ''
+    exec ${pkgs.quickshell}/bin/qs --no-duplicate --path ${pkgs.writeText "overview.qml" (design.css (builtins.readFile ./overview.qml))}
+  '';
+
   dev.email = "contact@matthewrawlings.com";
   dev.pkgs = [pkgs.codex-bin pkgs.doppler pkgs.openssl.bin];
   home.packages =

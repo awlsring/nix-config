@@ -1,4 +1,9 @@
-{pkgs, ...}: let
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}: let
   python = pkgs.python3.withPackages (ps: [ps.pygobject3]);
   overview = pkgs.stdenvNoCC.mkDerivation {
     name = "workspace-overview";
@@ -12,13 +17,21 @@
     '';
   };
 in {
-  programs.vicinae = {
-    enable = true;
-    systemd.enable = true;
+  options.workspaceOverview.package = lib.mkOption {
+    type = lib.types.package;
+    default = overview;
+    description = "Package providing the workspace-overview command.";
   };
-  home.packages = [overview];
-  wayland.windowManager.hyprland.settings.bind = [
-    "$mainMod, Tab, exec, vicinae deeplink vicinae://launch/wm/switch-windows"
-    "$mainMod, A, exec, workspace-overview"
-  ];
+
+  config = {
+    programs.vicinae = {
+      enable = true;
+      systemd.enable = true;
+    };
+    home.packages = [config.workspaceOverview.package];
+    wayland.windowManager.hyprland.settings.bind = [
+      "$mainMod, Tab, exec, vicinae deeplink vicinae://launch/wm/switch-windows"
+      "$mainMod, A, exec, workspace-overview"
+    ];
+  };
 }
