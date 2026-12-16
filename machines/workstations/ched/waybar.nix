@@ -2,6 +2,11 @@
   picker = import ../../../modules/home/linux/hyprland/picker.nix {inherit pkgs lib;};
   barHeight = 36;
   panel = import ./panel.nix {inherit pkgs;};
+  status = mode: "${panel}/bin/panel-status ${mode}";
+  popup = mode: {
+    on-click = "${lib.getExe panel} ${mode}";
+    tooltip = false;
+  };
   hover = pkgs.runCommand "waybar-panel-hover.so" {
     nativeBuildInputs = [pkgs.stdenv.cc pkgs.pkg-config];
     buildInputs = [pkgs.gtk3];
@@ -64,12 +69,13 @@ in {
       "custom/launcher"
       "hyprland/workspaces"
       "hyprland/window"
-      "group/stats"
+      "custom/playing"
     ];
+    modules-center = lib.mkForce ["custom/weather" "clock"];
     modules-right = lib.mkForce (
-      ["cffi/panel-hover" "group/background"]
+      ["cffi/panel-hover" "custom/privacy" "group/background"]
       ++ lib.optional osConfig.services.tailscale.enable "custom/tailscale"
-      ++ ["custom/notifications" "pulseaudio" "custom/airpods" "bluetooth" "network" "battery"]
+      ++ ["custom/notifications" "pulseaudio" "custom/airpods" "bluetooth" "network" "custom/stats" "custom/control" "battery"]
     );
 
     "cffi/panel-hover".module_path = toString hover;
@@ -101,10 +107,37 @@ in {
         "^obsidian$" = "Obsidian";
       };
     };
-    "group/stats" = drawer true ["custom/stats" "cpu" "memory" "disk"];
-    "custom/stats" = {
-      format = "";
-      tooltip = false;
+    "custom/stats" = popup "monitor" // {
+      format = "";
+      on-click-right = "missioncenter";
+    };
+    "custom/playing" = popup "playing" // {
+      exec = status "playing";
+      interval = 2;
+      return-type = "json";
+      hide-empty-text = true;
+      on-click-right = "playerctl play-pause";
+    };
+    "custom/weather" = popup "weather" // {
+      exec = status "weather";
+      interval = 300;
+      signal = 9;
+      return-type = "json";
+    };
+    "custom/control" = popup "control" // {
+      exec = status "control";
+      interval = 5;
+      signal = 10;
+      return-type = "json";
+      on-click-right = "wlogout";
+    };
+    "custom/privacy" = {
+      exec = status "privacy";
+      return-type = "json";
+      restart-interval = 2;
+      hide-empty-text = true;
+      on-click = "pavucontrol";
+      exec-on-event = false;
     };
     "group/background" = drawer false ["custom/tray-toggle" "tray"];
     "custom/tray-toggle" = {
@@ -114,7 +147,9 @@ in {
     tray.icon-size = lib.mkForce 17;
     clock = {
       format = lib.mkForce "<span foreground='#b0b6ce'>{0:%a, %b %e}</span>  <span foreground='#55566e'>│</span>  {0:%H:%M}";
-      tooltip = lib.mkForce true;
+      tooltip = lib.mkForce false;
+      on-click = "${lib.getExe panel} calendar";
+      on-click-right = "gnome-calendar";
     };
     "custom/notifications" = {
       format = lib.mkForce "󰂚";
@@ -197,12 +232,17 @@ in {
       margin: 0;
       padding: 0 9px;
     }
-    #cpu, #memory, #disk {
-      font-size: 13px;
-      color: #c0c6de;
+    #custom-playing, #custom-control, #custom-weather, #custom-privacy {
+      margin: 4px 0;
       padding: 0 9px;
-      margin: 0;
+      border-radius: 9px;
+      font-size: 16px;
+      color: #cdd6f4;
     }
+    #custom-weather { font-size: 14px; color: #a5c3ff; margin-right: 5px; }
+    #custom-control.awake, #custom-playing { color: #99dece; }
+    #custom-weather.stale { color: #939db9; }
+    #custom-playing:hover, #custom-weather:hover, #custom-control:hover { background-color: #2b3854; }
     #clock { font-size: 14px; color: #e8ecfb; padding: 0; }
     #tray { margin: 0; padding: 0 5px; }
     #custom-tailscale {

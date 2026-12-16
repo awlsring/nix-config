@@ -95,9 +95,12 @@ static gboolean event(GtkWidget *widget, GdkEvent *e, gpointer root) {
 
 static void attach(GtkWidget *widget, gpointer root) {
     static const char *names[] = {"custom-tailscale", "custom-notifications", "pulseaudio",
-                                  "custom-airpods", "bluetooth", "network", "battery"};
+                                  "custom-airpods", "bluetooth", "network", "battery",
+                                  "custom-stats", "clock", "custom-weather", "custom-playing", "custom-control"};
     static const char *modes[] = {"tailscale", "notifications", "volume",
-                                  "airpods", "bluetooth", "wifi", "battery"};
+                                  "airpods", "bluetooth", "wifi", "battery",
+                                  "monitor", "calendar", "weather", "playing", "control"};
+    G_STATIC_ASSERT(G_N_ELEMENTS(names) == G_N_ELEMENTS(modes));
     if (GTK_IS_LABEL(widget)) {
         GtkWidget *box = gtk_widget_get_parent(widget);
         if (!GTK_IS_EVENT_BOX(box)) return;

@@ -25,6 +25,7 @@ in {
     ++ [
       inputs.hermes.packages.x86_64-linux.minimal.hermesDesktop
       pkgs.slack
+      pkgs.gnome-calendar
       fastmail
     ];
   xdg.desktopEntries.fastmail = {
@@ -58,7 +59,7 @@ in {
   });
   services.swaync.settings = {
     widgets = lib.mkForce [
-      "title" "dnd" "buttons-grid" "volume" "backlight" "mpris" "notifications"
+      "title" "dnd" "notifications"
     ];
     widget-config.title = {
       text = "󰂚   Notifications";

@@ -69,3 +69,15 @@ scale slider {
 #charge-bar trough, #charge-bar progress, #charge-low trough, #charge-low progress { min-height: 8px; }
 box#footer { border-top: 1px solid #34394d; padding: 12px 3px 0; }
 box#footer label { color: #abb4cd; }
+#heading { font-size: 16px; font-weight: 700; }
+#date, #other, #today { min-height: 31px; }
+#other { color: #727e98; }
+#today { border-radius: 10px; background: #a5c3ff; color: #19243c; font-weight: 700; }
+button#compact { padding: 8px 12px; }
+button#compact { min-width: 15px; }
+button#compact:hover { background: #334461; }
+#usage trough, #usage progress { min-height: 7px; }
+#usage progress { background: #99dece; }
+entry { background: #242939; border: 1px solid #393e54; border-radius: 10px; padding: 8px; }
+entry:focus { border-color: #91baff; }
+#album { background: #263652; color: #a5c3ff; font-size: 35px; border-radius: 14px; }

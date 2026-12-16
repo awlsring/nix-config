@@ -71,7 +71,10 @@ class Panel:
         box.set_valign(Gtk.Align.START)
         box.set_size_request(396, -1)
         # Give the card its own input area, including the spaces between buttons.
-        card = Gtk.EventBox(visible_window=True, halign=Gtk.Align.END, valign=Gtk.Align.START)
+        position = {"playing": Gtk.Align.START,
+                    "calendar": Gtk.Align.CENTER, "weather": Gtk.Align.CENTER}.get(sys.argv[2], Gtk.Align.END)
+        card = Gtk.EventBox(visible_window=True, halign=position, valign=Gtk.Align.START)
+        card.set_margin_start(12)
         card.set_margin_top(10)
         card.set_margin_end(12)
         card.add(box)
@@ -104,7 +107,8 @@ class Panel:
         self.warning.set_no_show_all(True)
         box.add(self.warning)
         if settings:
-            self.add_footer(row("", title + " settings", "", lambda: self.launch(settings)))
+            text = {"missioncenter": "Open Mission Center", "gnome-calendar": "Open Calendar"}
+            self.add_footer(row("", text.get(settings, title + " settings"), "", lambda: self.launch(settings)))
 
     def add_footer(self, footer):
         footer.set_name("footer")
@@ -830,12 +834,3 @@ class Wifi(Panel):
         button.action_label.set_text(action)
         security = "Secured" if secure else "Open"
         button.set_tooltip_text(f"{security}  ·  {strength}%")
-
-
-if __name__ == "__main__":
-    panels = {"airpods": AirPods, "bluetooth": Bluetooth, "volume": Volume,
-              "wifi": Wifi, "tailscale": Tailscale, "battery": Battery}
-    panel = panels[sys.argv[2]]()
-    panel.window.show_all()
-    panel.window.set_focus(None)
-    Gtk.main()

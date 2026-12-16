@@ -5,6 +5,8 @@
   ...
 }: let
   cfg = config.frameworkDesktop;
+  # Only suppress automatic suspend. Dimming, locking and manual sleep still work.
+  suspend = "systemctl --user is-active --quiet waybar-keep-awake.service || systemctl suspend";
   lockCommand = "pidof hyprlock || hyprlock";
   brightness = "${pkgs.brightnessctl}/bin/brightnessctl";
   keyboard = "${brightness} --device=framework_laptop::kbd_backlight";
@@ -41,11 +43,11 @@ in {
           ++ lib.optionals cfg.enable [
             {
               timeout = 600;
-              on-timeout = "grep -qx 0 /sys/class/power_supply/ACAD/online && systemctl suspend";
+              on-timeout = "grep -qx 0 /sys/class/power_supply/ACAD/online && ( ${suspend} )";
             }
             {
               timeout = 1800;
-              on-timeout = "systemctl suspend";
+              on-timeout = suspend;
             }
           ];
       };
