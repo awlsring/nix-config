@@ -6,7 +6,7 @@
 }: let
   cfg = config.frameworkDesktop;
   # Only suppress automatic suspend. Dimming, locking and manual sleep still work.
-  suspend = "systemctl --user is-active --quiet waybar-keep-awake.service || systemctl suspend";
+  suspend = "systemctl --user is-active --quiet waybar-keep-awake.service || systemctl sleep";
   lockCommand = "pidof hyprlock || hyprlock";
   brightness = "${pkgs.brightnessctl}/bin/brightnessctl";
   keyboard = "${brightness} --device=framework_laptop::kbd_backlight";

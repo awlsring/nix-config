@@ -42,7 +42,7 @@ in {
     # ./screen.nix
     # ./services.nix
     # ./sounds.nix
-    # ./swap.nix
+    ./sleep.nix
     # ./terminal.nix
     ./theme.nix
     # ./time.nix
@@ -90,11 +90,20 @@ in {
       RemainAfterExit = true;
       ExecCondition = "${pkgs.gnugrep}/bin/grep -qx FRANMGCP07 /sys/class/dmi/id/board_name";
       ExecStart = "${keyboard} apply";
+      ExecReload = "${keyboard} apply";
       ExecStop = "${keyboard} restore";
       Restart = "on-failure";
       RestartSec = "2s";
     };
   };
+
+  # Hibernation can reset the EC while systemd restores the active oneshot.
+  # Reload checks the matrix without first restoring the factory mapping.
+  powerManagement.resumeCommands = ''
+    if ${pkgs.systemd}/bin/systemctl is-active --quiet ched-keyboard.service; then
+      ${pkgs.systemd}/bin/systemctl reload ched-keyboard.service
+    fi
+  '';
 
   environments.hyprland.enable = true;
   # Ched's Goodix 27c6:609c matches enrolled prints with native libfprint.

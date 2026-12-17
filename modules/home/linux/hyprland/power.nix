@@ -29,7 +29,7 @@ in {
       }
       {
         label = "suspend";
-        action = "systemctl suspend";
+        action = if config.frameworkDesktop.enable then "systemctl sleep" else "systemctl suspend";
         text = "Sleep";
         keybind = "s";
       }

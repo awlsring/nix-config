@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
 # Enable Zen Kernel
 {
@@ -16,7 +16,7 @@
     "vt.global_cursor_default=0"
     "kernel.modules_disabled=1"
     "lsm=landlock,lockdown,yama,integrity,apparmor,bpf"
-    "usbcore.autosuspend=-1"
+    "usbcore.autosuspend=${if config.machine.class == "laptop" then "2" else "-1"}"
     "video4linux"
     "acpi_rev_override=5"
   ];
